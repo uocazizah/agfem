@@ -15,6 +15,8 @@ and no third-party crates.
   [`data/knowledge.txt`](data/knowledge.txt) and are compiled into the binary.
 - **Deterministic training**: fixed seed and sorted vocabulary, so training is
   reproducible.
+- **External knowledge and weights**: load a QA file at runtime and save/load
+  the trained model as a compact binary file.
 - **Graceful fallback**: if no known words are recognized or confidence is
   below 0.5, the model says it does not know instead of guessing blindly.
 - **Simple CLI**: one-shot question, interactive mode, training summary, help.
@@ -91,6 +93,38 @@ question | answer
 After editing, rebuild (`cargo build --release`) and run `--train` to check that
 the model still reaches high training accuracy.
 
+## External Knowledge and Weights
+
+Use a knowledge file other than the built-in one (same `question | answer`
+format):
+
+```bash
+cargo run --release -- --knowledge my_knowledge.txt "What is hanaamoet?"
+cargo run --release -- --train --knowledge my_knowledge.txt
+```
+
+Save the trained model to a compact binary file:
+
+```bash
+$ cargo run --release -- --save-weights model.bin
+Saved weights to model.bin
+```
+
+The file is self-contained: it stores the vocabulary, answers, and neural
+network weights, so it can answer without the original knowledge file. Load it
+to skip training at startup:
+
+```bash
+cargo run --release -- --load-weights model.bin "What is hanaamoet?"
+cargo run --release -- --load-weights model.bin
+```
+
+`--train --save-weights model.bin` prints the training summary and saves in one
+run. `--load-weights` cannot be combined with `--knowledge` or `--train`.
+Weight files use a small binary format (magic `HANAAMOET`, version 1,
+little-endian `f32` values) with validation on load; corrupted or truncated
+files are rejected with a clear error.
+
 ## How It Works
 
 1. **Tokenizer** (`src/tokenizer.rs`): lowercases text, splits on any
@@ -119,6 +153,7 @@ src/lib.rs            # library modules: tokenizer, knowledge, model
 src/tokenizer.rs      # normalization, tokenization, stopwords
 src/knowledge.rs      # knowledge file parser
 src/model.rs          # tiny MLP training and prediction
+src/weights.rs        # binary weight file save and load
 src/main.rs           # command-line interface
 tests/tokenizer.rs    # tokenizer tests
 tests/knowledge.rs    # parser and knowledge base tests

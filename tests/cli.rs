@@ -91,3 +91,101 @@ fn interactive_mode_answers_skips_blank_and_exits() {
     assert!(lines[0].contains("Rust"));
     assert!(String::from_utf8_lossy(&out.stderr).contains("> "));
 }
+
+fn temp_path(name: &str) -> std::path::PathBuf {
+    std::env::temp_dir().join(format!("hanaamoet_cli_{}_{}", std::process::id(), name))
+}
+
+#[test]
+fn knowledge_flag_uses_external_file() {
+    let path = temp_path("ext_knowledge.txt");
+    std::fs::write(&path, "What is rust? | Rust is great.\nFoo | Bar\n").unwrap();
+    let out = bin()
+        .args(["--knowledge", path.to_str().unwrap(), "What is rust?"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "Rust is great.");
+
+    let out = bin()
+        .args(["--knowledge", path.to_str().unwrap(), "What is hanaamoet?"])
+        .output()
+        .unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout).trim(),
+        "Sorry, I don't know the answer to that question yet."
+    );
+
+    let out = bin()
+        .args(["--train", "--knowledge", path.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(String::from_utf8_lossy(&out.stdout).contains("Samples: 2"));
+    std::fs::remove_file(&path).ok();
+}
+
+#[test]
+fn save_and_load_weights() {
+    let path = temp_path("model.bin");
+    let out = bin()
+        .args(["--save-weights", path.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(String::from_utf8_lossy(&out.stdout).contains("Saved weights to"));
+    assert!(path.exists());
+
+    let out = bin()
+        .args(["--load-weights", path.to_str().unwrap(), "What is hanaamoet?"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout).trim(),
+        "Hanaamoet is a small question-answering model written in Rust."
+    );
+
+    let out = bin()
+        .args(["--train", "--save-weights", path.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(String::from_utf8_lossy(&out.stdout).contains("Samples: "));
+    assert!(path.exists());
+    std::fs::remove_file(&path).ok();
+}
+
+#[test]
+fn cli_flag_errors() {
+    let missing = temp_path("no_such_model.bin");
+    let out = bin()
+        .args(["--load-weights", missing.to_str().unwrap(), "hello"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+    assert!(!out.stderr.is_empty());
+
+    let out = bin()
+        .args(["--knowledge", missing.to_str().unwrap(), "hello"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(1));
+
+    let out = bin().arg("--knowledge").output().unwrap();
+    assert_eq!(out.status.code(), Some(2));
+
+    let out = bin()
+        .args(["--load-weights", missing.to_str().unwrap(), "--train"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+
+    let out = bin()
+        .args(["--load-weights", missing.to_str().unwrap(), "--knowledge", "x.txt"])
+        .output()
+        .unwrap();
+    assert_eq!(out.status.code(), Some(2));
+}
