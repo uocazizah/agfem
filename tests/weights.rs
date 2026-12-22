@@ -130,3 +130,108 @@ fn load_rejects_old_v2_file() {
     std::fs::remove_file(&good).ok();
     std::fs::remove_file(&old).ok();
 }
+
+fn sample_offsets(bytes: &[u8]) -> (usize, usize, usize, usize) {
+    struct Cursor<'a> {
+        data: &'a [u8],
+        pos: usize,
+    }
+    impl<'a> Cursor<'a> {
+        fn u32(&mut self) -> u32 {
+            let v = u32::from_le_bytes(self.data[self.pos..self.pos + 4].try_into().unwrap());
+            self.pos += 4;
+            v
+        }
+        fn skip(&mut self, n: usize) {
+            self.pos += n;
+        }
+        fn string(&mut self) {
+            let len = self.u32() as usize;
+            self.pos += len;
+        }
+    }
+
+    let mut c = Cursor {
+        data: bytes,
+        pos: 0,
+    };
+    c.skip(9);
+    assert_eq!(c.u32(), 3);
+    let vocab = c.u32() as usize;
+    for _ in 0..vocab {
+        c.string();
+    }
+    let answers = c.u32() as usize;
+    for _ in 0..answers {
+        c.string();
+    }
+    let hidden = c.u32() as usize;
+    c.skip(vocab * 4 + vocab * hidden * 4 + hidden * 4 + answers * hidden * 4 + answers * 4 + 8);
+    let sample_count_off = c.pos;
+    let samples = c.u32();
+    assert!(samples > 0);
+    c.string();
+    let answer_index_off = c.pos;
+    c.u32();
+    let active_count_off = c.pos;
+    let active = c.u32();
+    assert!(active > 0);
+    let feature_index_off = c.pos;
+    (
+        sample_count_off,
+        answer_index_off,
+        active_count_off,
+        feature_index_off,
+    )
+}
+
+#[test]
+fn load_rejects_sample_section_bounds_errors() {
+    let good = temp_path("good_samples.bin");
+    save_model(&toy_model(), &good).unwrap();
+    let bytes = std::fs::read(&good).unwrap();
+
+    // Sample answer index >= answer class count.
+    let mut bad = bytes.clone();
+    let (_, answer_idx_off, _, _) = sample_offsets(&bad);
+    let k = toy_model().answer_count() as u32;
+    bad[answer_idx_off..answer_idx_off + 4].copy_from_slice(&k.to_le_bytes());
+    let path = temp_path("bad_answer_idx.bin");
+    std::fs::write(&path, &bad).unwrap();
+    let err = load_model(&path).unwrap_err();
+    assert!(err.contains("invalid weights file"), "error: {err}");
+
+    // Sample feature index >= vocabulary size.
+    let mut bad = bytes.clone();
+    let (_, _, _, feature_idx_off) = sample_offsets(&bad);
+    let v = toy_model().vocab_size() as u32;
+    bad[feature_idx_off..feature_idx_off + 4].copy_from_slice(&v.to_le_bytes());
+    std::fs::write(&path, &bad).unwrap();
+    let err = load_model(&path).unwrap_err();
+    assert!(err.contains("invalid weights file"), "error: {err}");
+
+    // Huge active_count within MAX_ENTRIES must fail before allocating.
+    let mut bad = bytes.clone();
+    let (_, _, active_count_off, _) = sample_offsets(&bad);
+    bad[active_count_off..active_count_off + 4].copy_from_slice(&1_000_000u32.to_le_bytes());
+    std::fs::write(&path, &bad).unwrap();
+    let err = load_model(&path).unwrap_err();
+    assert!(err.contains("invalid weights file"), "error: {err}");
+
+    // active_count above MAX_ENTRIES.
+    let mut bad = bytes.clone();
+    bad[active_count_off..active_count_off + 4].copy_from_slice(&1_000_001u32.to_le_bytes());
+    std::fs::write(&path, &bad).unwrap();
+    let err = load_model(&path).unwrap_err();
+    assert!(err.contains("invalid weights file"), "error: {err}");
+
+    // Truncated inside the sample section.
+    let short = temp_path("short_samples.bin");
+    std::fs::write(&short, &bytes[..bytes.len() - 4]).unwrap();
+    let err = load_model(&short).unwrap_err();
+    assert!(err.contains("invalid weights file"), "error: {err}");
+
+    std::fs::remove_file(&path).ok();
+    std::fs::remove_file(&short).ok();
+    std::fs::remove_file(&good).ok();
+}

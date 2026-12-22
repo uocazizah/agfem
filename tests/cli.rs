@@ -211,7 +211,7 @@ fn load_weights_huge_count_does_not_abort() {
     let path = temp_path("huge_count.bin");
     let mut bytes = Vec::new();
     bytes.extend_from_slice(b"HANAAMOET");
-    bytes.extend_from_slice(&1u32.to_le_bytes());
+    bytes.extend_from_slice(&3u32.to_le_bytes());
     bytes.extend_from_slice(&1_000_000u32.to_le_bytes());
     std::fs::write(&path, &bytes).unwrap();
     let cmd = format!(
@@ -354,4 +354,33 @@ fn explain_flag_prints_answer_details() {
 
     let out = bin().args(["--train", "--explain"]).output().unwrap();
     assert_eq!(out.status.code(), Some(2));
+}
+
+#[test]
+fn interactive_explain_prints_details() {
+    let mut child = bin()
+        .args(["--explain"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(b"What is hanaamoet?\nquit\n")
+        .unwrap();
+    let out = child.wait_with_output().unwrap();
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let lines: Vec<&str> = stdout.lines().collect();
+    assert_eq!(lines.len(), 4, "stdout:\n{stdout}");
+    assert_eq!(
+        lines[0],
+        "Hanaamoet is a small question-answering model written in Rust."
+    );
+    assert!(lines[1].starts_with("confidence: "));
+    assert!(lines[2].starts_with("similarity: "));
+    assert!(lines[3].starts_with("closest question: "));
 }
