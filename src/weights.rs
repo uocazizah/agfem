@@ -5,7 +5,7 @@ use std::path::Path;
 use crate::model::QaModel;
 
 const MAGIC: &[u8; 9] = b"HANAAMOET";
-const VERSION: u32 = 1;
+const VERSION: u32 = 2;
 const MAX_ENTRIES: u32 = 1_000_000;
 
 fn invalid(reason: impl AsRef<str>) -> String {
@@ -28,6 +28,13 @@ pub fn save_model(model: &QaModel, path: &Path) -> Result<(), String> {
         push_str(&mut buf, answer)?;
     }
     push_u32(&mut buf, to_u32(model.b1.len(), "hidden size")?);
+    if model.idf.len() != model.vocab.len() {
+        return Err(format!(
+            "cannot save weights: idf length mismatch for {}",
+            path.display()
+        ));
+    }
+    push_floats(&mut buf, &model.idf);
     push_floats(&mut buf, &model.w1);
     push_floats(&mut buf, &model.b1);
     push_floats(&mut buf, &model.w2);
@@ -82,6 +89,7 @@ pub fn load_model(path: &Path) -> Result<QaModel, String> {
         .checked_mul(hidden)
         .ok_or_else(|| invalid("matrix size overflow"))?;
 
+    let idf = reader.floats(vocab_count)?;
     let w1 = reader.floats(w1_len)?;
     let b1 = reader.floats(hidden)?;
     let w2 = reader.floats(w2_len)?;
@@ -96,7 +104,7 @@ pub fn load_model(path: &Path) -> Result<QaModel, String> {
     Ok(QaModel {
         vocab,
         vocab_index,
-        idf: Vec::new(),
+        idf,
         answers,
         w1,
         b1,

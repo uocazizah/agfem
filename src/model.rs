@@ -228,8 +228,7 @@ impl QaModel {
                 &mut m_w1,
                 &mut v_w1,
                 n,
-                correction1,
-                correction2,
+                (correction1, correction2),
                 true,
             );
             adam_update(
@@ -238,8 +237,7 @@ impl QaModel {
                 &mut m_b1,
                 &mut v_b1,
                 n,
-                correction1,
-                correction2,
+                (correction1, correction2),
                 false,
             );
             adam_update(
@@ -248,8 +246,7 @@ impl QaModel {
                 &mut m_w2,
                 &mut v_w2,
                 n,
-                correction1,
-                correction2,
+                (correction1, correction2),
                 true,
             );
             adam_update(
@@ -258,8 +255,7 @@ impl QaModel {
                 &mut m_b2,
                 &mut v_b2,
                 n,
-                correction1,
-                correction2,
+                (correction1, correction2),
                 false,
             );
 
@@ -417,10 +413,10 @@ fn adam_update(
     m: &mut [f32],
     v: &mut [f32],
     n: f32,
-    correction1: f32,
-    correction2: f32,
+    corrections: (f32, f32),
     decay: bool,
 ) {
+    let (correction1, correction2) = corrections;
     for ((param, grad), (moment, velocity)) in params
         .iter_mut()
         .zip(grads)

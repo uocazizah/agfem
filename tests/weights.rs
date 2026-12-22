@@ -36,7 +36,7 @@ fn roundtrip_preserves_model() {
     assert_eq!(loaded.answer_count(), model.answer_count());
     assert_eq!(loaded.train_loss(), model.train_loss());
     assert_eq!(loaded.train_accuracy(), model.train_accuracy());
-    for q in ["apple", "banana", "car", "zzz"] {
+    for q in ["apple", "banana", "car", "appl", "zzz"] {
         assert_eq!(loaded.predict(q), model.predict(q));
     }
     std::fs::remove_file(&path).ok();
@@ -96,4 +96,18 @@ fn save_rejects_empty_model() {
     let err = save_model(&model, &path).unwrap_err();
     assert!(err.contains("empty model"), "error: {err}");
     assert!(!path.exists());
+}
+
+#[test]
+fn load_rejects_old_version() {
+    let good = temp_path("good_v2.bin");
+    save_model(&toy_model(), &good).unwrap();
+    let mut bytes = std::fs::read(&good).unwrap();
+    bytes[9..13].copy_from_slice(&1u32.to_le_bytes());
+    let old = temp_path("v1.bin");
+    std::fs::write(&old, &bytes).unwrap();
+    let err = load_model(&old).unwrap_err();
+    assert!(err.contains("unsupported version 1"), "error: {err}");
+    std::fs::remove_file(&good).ok();
+    std::fs::remove_file(&old).ok();
 }

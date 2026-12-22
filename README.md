@@ -9,8 +9,9 @@ and no third-party crates.
 
 - **Text in, text out** question answering in English.
 - **Pure Rust**, `std` only (edition 2024, zero dependencies).
-- **Small neural model**: bag-of-words features → 64-unit ReLU hidden layer →
-  softmax over answers, trained with full-batch SGD and momentum.
+- **Small neural model**: word + character 3-gram TF-IDF features → 128-unit
+  ReLU hidden layer → softmax over answers, trained with Adam and L2
+  regularization.
 - **Embedded knowledge base**: all question/answer pairs live in
   [`data/knowledge.txt`](data/knowledge.txt) and are compiled into the binary.
 - **Deterministic training**: fixed seed and sorted vocabulary, so training is
@@ -61,9 +62,9 @@ Show a training summary:
 ```bash
 $ cargo run --release -- --train
 Samples: 36
-Vocabulary: 53
+Vocabulary: 312
 Answer classes: 27
-Final loss: 0.0010
+Final loss: 0.0009
 Training accuracy: 100.0%
 ```
 
@@ -121,9 +122,10 @@ cargo run --release -- --load-weights model.bin
 
 `--train --save-weights model.bin` prints the training summary and saves in one
 run. `--load-weights` cannot be combined with `--knowledge` or `--train`.
-Weight files use a small binary format (magic `HANAAMOET`, version 1,
-little-endian `f32` values) with validation on load; corrupted or truncated
-files are rejected with a clear error.
+Weight files use a small binary format (magic `HANAAMOET`, version 2,
+little-endian `f32` values, including the IDF table) with validation on load;
+corrupted, truncated, or older version-1 files are rejected with a clear
+error.
 
 ## How It Works
 
@@ -132,13 +134,18 @@ files are rejected with a clear error.
 2. **Knowledge base** (`src/knowledge.rs`): parses and embeds
    `data/knowledge.txt`.
 3. **Model** (`src/model.rs`):
-   - Vocabulary = sorted unique words from training questions.
-   - Input = sparse binary bag-of-words vector.
-   - Network: `V → 64 (ReLU) → K (softmax)`, where `K` is the number of unique
+   - Features: every content word contributes a word feature (`w:<word>`) plus
+     all character 3-grams of `<word>` (e.g. `c:<ha`, `c:han`, `c:et>`). This
+     makes the model tolerant of small typos and word-form variants.
+   - Vocabulary = sorted unique features from training questions.
+   - Input = sparse TF-IDF vector: `idf = ln((1 + N) / (1 + df)) + 1` with
+     binary term frequency, normalized to unit L2 length.
+   - Network: `V → 128 (ReLU) → K (softmax)`, where `K` is the number of unique
      answers.
-   - Training: full-batch gradient descent with momentum `0.9`, learning rate
-     `0.7`, up to `1000` epochs, early stop when loss `< 0.001`; Xavier-style
-     initialization with a fixed-seed LCG.
+   - Training: full-batch Adam (learning rate `0.01`, β1 `0.9`, β2 `0.999`,
+     ε `1e-8`) with L2 regularization `1e-4` on weights, up to `1000` epochs,
+     early stop when loss `< 0.001`; Xavier-style initialization with a
+     fixed-seed LCG.
    - Prediction: highest-probability answer if its probability is at least
      `0.5`; otherwise the fallback answer.
 4. **CLI** (`src/main.rs`): parses arguments, trains once at startup, and
