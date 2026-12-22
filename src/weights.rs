@@ -96,6 +96,7 @@ pub fn load_model(path: &Path) -> Result<QaModel, String> {
     Ok(QaModel {
         vocab,
         vocab_index,
+        idf: Vec::new(),
         answers,
         w1,
         b1,

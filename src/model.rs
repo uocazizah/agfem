@@ -6,9 +6,12 @@ use crate::tokenizer::tokenize;
 pub const CONFIDENCE_THRESHOLD: f32 = 0.5;
 pub const FALLBACK_ANSWER: &str = "Sorry, I don't know the answer to that question yet.";
 
-const HIDDEN: usize = 64;
-const LR: f32 = 0.7;
-const MOMENTUM: f32 = 0.9;
+const HIDDEN: usize = 128;
+const LR: f32 = 0.01;
+const BETA1: f32 = 0.9;
+const BETA2: f32 = 0.999;
+const ADAM_EPS: f32 = 1e-8;
+const WEIGHT_DECAY: f32 = 1e-4;
 const MAX_EPOCHS: usize = 1000;
 const LOSS_TOLERANCE: f32 = 0.001;
 const SEED: u64 = 42;
@@ -35,10 +38,26 @@ impl Rng {
     }
 }
 
+fn extract_features(text: &str) -> Vec<String> {
+    let mut features = Vec::new();
+    for token in tokenize(text) {
+        features.push(format!("w:{token}"));
+        let padded: Vec<char> = format!("<{token}>").chars().collect();
+        for window in padded.windows(3) {
+            let gram: String = window.iter().collect();
+            features.push(format!("c:{gram}"));
+        }
+    }
+    features.sort_unstable();
+    features.dedup();
+    features
+}
+
 #[derive(Debug)]
 pub struct QaModel {
     pub(crate) vocab: Vec<String>,
     pub(crate) vocab_index: HashMap<String, usize>,
+    pub(crate) idf: Vec<f32>,
     pub(crate) answers: Vec<String>,
     pub(crate) w1: Vec<f32>,
     pub(crate) b1: Vec<f32>,
@@ -50,17 +69,36 @@ pub struct QaModel {
 
 impl QaModel {
     pub fn train(pairs: &[QaPair]) -> QaModel {
+        let sample_features: Vec<Vec<String>> = pairs
+            .iter()
+            .map(|pair| extract_features(&pair.question))
+            .collect();
+
         let mut vocab_set = BTreeSet::new();
-        for pair in pairs {
-            for token in tokenize(&pair.question) {
-                vocab_set.insert(token);
+        for features in &sample_features {
+            for feature in features {
+                vocab_set.insert(feature.clone());
             }
         }
         let vocab: Vec<String> = vocab_set.into_iter().collect();
         let vocab_index: HashMap<String, usize> = vocab
             .iter()
             .enumerate()
-            .map(|(i, token)| (token.clone(), i))
+            .map(|(i, feature)| (feature.clone(), i))
+            .collect();
+
+        let n = pairs.len() as f32;
+        let mut df = vec![0usize; vocab.len()];
+        for features in &sample_features {
+            for feature in features {
+                if let Some(&idx) = vocab_index.get(feature) {
+                    df[idx] += 1;
+                }
+            }
+        }
+        let idf: Vec<f32> = df
+            .iter()
+            .map(|&count| ((1.0 + n) / (1.0 + count as f32)).ln() + 1.0)
             .collect();
 
         let mut answers: Vec<String> = Vec::new();
@@ -81,6 +119,7 @@ impl QaModel {
         let mut model = QaModel {
             vocab,
             vocab_index,
+            idf,
             answers,
             w1: Vec::new(),
             b1: vec![0.0; h],
@@ -100,15 +139,30 @@ impl QaModel {
             return model;
         }
 
-        let inputs: Vec<Vec<usize>> = pairs
+        let inputs: Vec<Vec<(usize, f32)>> = sample_features
             .iter()
-            .map(|pair| model.sparse_features(&pair.question))
+            .map(|features| {
+                let active: Vec<(usize, f32)> = features
+                    .iter()
+                    .filter_map(|feature| {
+                        model
+                            .vocab_index
+                            .get(feature)
+                            .map(|&idx| (idx, model.idf[idx]))
+                    })
+                    .collect();
+                normalize(active)
+            })
             .collect();
 
-        let mut vw1 = vec![0.0; model.w1.len()];
-        let mut vb1 = vec![0.0; model.b1.len()];
-        let mut vw2 = vec![0.0; model.w2.len()];
-        let mut vb2 = vec![0.0; model.b2.len()];
+        let mut m_w1 = vec![0.0; model.w1.len()];
+        let mut m_b1 = vec![0.0; model.b1.len()];
+        let mut m_w2 = vec![0.0; model.w2.len()];
+        let mut m_b2 = vec![0.0; model.b2.len()];
+        let mut v_w1 = vec![0.0; model.w1.len()];
+        let mut v_b1 = vec![0.0; model.b1.len()];
+        let mut v_w2 = vec![0.0; model.w2.len()];
+        let mut v_b2 = vec![0.0; model.b2.len()];
 
         let mut gw1 = vec![0.0; model.w1.len()];
         let mut gb1 = vec![0.0; model.b1.len()];
@@ -121,7 +175,8 @@ impl QaModel {
         let mut probs = vec![0.0; k];
         let mut dh = vec![0.0; h];
 
-        let n = pairs.len() as f32;
+        let mut beta1_pow = 1.0f32;
+        let mut beta2_pow = 1.0f32;
 
         for _ in 0..MAX_EPOCHS {
             gw1.fill(0.0);
@@ -156,36 +211,57 @@ impl QaModel {
                     let d = dh[unit];
                     gb1[unit] += d;
                     let row = unit * v;
-                    for &feature in active {
-                        gw1[row + feature] += d;
+                    for &(feature, value) in active {
+                        gw1[row + feature] += d * value;
                     }
                 }
             }
 
-            for ((weight, velocity), grad) in
-                model.w1.iter_mut().zip(&mut vw1).zip(gw1.iter())
-            {
-                *velocity = MOMENTUM * *velocity + *grad / n;
-                *weight -= LR * *velocity;
-            }
-            for ((bias, velocity), grad) in
-                model.b1.iter_mut().zip(&mut vb1).zip(gb1.iter())
-            {
-                *velocity = MOMENTUM * *velocity + *grad / n;
-                *bias -= LR * *velocity;
-            }
-            for ((weight, velocity), grad) in
-                model.w2.iter_mut().zip(&mut vw2).zip(gw2.iter())
-            {
-                *velocity = MOMENTUM * *velocity + *grad / n;
-                *weight -= LR * *velocity;
-            }
-            for ((bias, velocity), grad) in
-                model.b2.iter_mut().zip(&mut vb2).zip(gb2.iter())
-            {
-                *velocity = MOMENTUM * *velocity + *grad / n;
-                *bias -= LR * *velocity;
-            }
+            beta1_pow *= BETA1;
+            beta2_pow *= BETA2;
+            let correction1 = 1.0 - beta1_pow;
+            let correction2 = 1.0 - beta2_pow;
+
+            adam_update(
+                &mut model.w1,
+                &gw1,
+                &mut m_w1,
+                &mut v_w1,
+                n,
+                correction1,
+                correction2,
+                true,
+            );
+            adam_update(
+                &mut model.b1,
+                &gb1,
+                &mut m_b1,
+                &mut v_b1,
+                n,
+                correction1,
+                correction2,
+                false,
+            );
+            adam_update(
+                &mut model.w2,
+                &gw2,
+                &mut m_w2,
+                &mut v_w2,
+                n,
+                correction1,
+                correction2,
+                true,
+            );
+            adam_update(
+                &mut model.b2,
+                &gb2,
+                &mut m_b2,
+                &mut v_b2,
+                n,
+                correction1,
+                correction2,
+                false,
+            );
 
             model.train_loss = total_loss / n;
             if model.train_loss < LOSS_TOLERANCE {
@@ -222,7 +298,7 @@ impl QaModel {
         if self.answers.is_empty() {
             return None;
         }
-        let active = self.sparse_features(text);
+        let active = self.input_features(text);
         if active.is_empty() {
             return None;
         }
@@ -258,19 +334,21 @@ impl QaModel {
         self.train_accuracy
     }
 
-    fn sparse_features(&self, text: &str) -> Vec<usize> {
-        let mut active: Vec<usize> = tokenize(text)
-            .iter()
-            .filter_map(|token| self.vocab_index.get(token).copied())
+    fn input_features(&self, text: &str) -> Vec<(usize, f32)> {
+        let active: Vec<(usize, f32)> = extract_features(text)
+            .into_iter()
+            .filter_map(|feature| {
+                self.vocab_index
+                    .get(&feature)
+                    .map(|&idx| (idx, self.idf[idx]))
+            })
             .collect();
-        active.sort_unstable();
-        active.dedup();
-        active
+        normalize(active)
     }
 
     fn forward_probs(
         &self,
-        active: &[usize],
+        active: &[(usize, f32)],
         z1: &mut [f32],
         hidden: &mut [f32],
         active_hidden: &mut Vec<usize>,
@@ -284,8 +362,8 @@ impl QaModel {
         for unit in 0..h {
             let row = unit * v;
             let mut sum = self.b1[unit];
-            for &feature in active {
-                sum += self.w1[row + feature];
+            for &(feature, value) in active {
+                sum += self.w1[row + feature] * value;
             }
             z1[unit] = sum;
             let value = sum.max(0.0);
@@ -315,6 +393,49 @@ impl QaModel {
         }
         for prob in probs.iter_mut() {
             *prob /= denom;
+        }
+    }
+}
+
+fn normalize(mut active: Vec<(usize, f32)>) -> Vec<(usize, f32)> {
+    let norm: f32 = active
+        .iter()
+        .map(|&(_, value)| value * value)
+        .sum::<f32>()
+        .sqrt();
+    if norm > 0.0 {
+        for item in &mut active {
+            item.1 /= norm;
+        }
+    }
+    active
+}
+
+fn adam_update(
+    params: &mut [f32],
+    grads: &[f32],
+    m: &mut [f32],
+    v: &mut [f32],
+    n: f32,
+    correction1: f32,
+    correction2: f32,
+    decay: bool,
+) {
+    for ((param, grad), (moment, velocity)) in params
+        .iter_mut()
+        .zip(grads)
+        .zip(m.iter_mut().zip(v.iter_mut()))
+    {
+        let grad = *grad / n;
+        *moment = BETA1 * *moment + (1.0 - BETA1) * grad;
+        *velocity = BETA2 * *velocity + (1.0 - BETA2) * grad * grad;
+        let m_hat = *moment / correction1;
+        let v_hat = *velocity / correction2;
+        let update = m_hat / (v_hat.sqrt() + ADAM_EPS);
+        if decay {
+            *param -= LR * (update + WEIGHT_DECAY * *param);
+        } else {
+            *param -= LR * update;
         }
     }
 }
