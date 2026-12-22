@@ -7,29 +7,29 @@ fn bin() -> Command {
 
 #[test]
 fn answers_known_question_and_paraphrase() {
-    let out = bin().arg("Apa itu hanaamoet?").output().unwrap();
+    let out = bin().arg("What is hanaamoet?").output().unwrap();
     assert!(out.status.success());
     assert_eq!(
         String::from_utf8_lossy(&out.stdout).trim(),
-        "Hanaamoet adalah model tanya-jawab kecil berbahasa Indonesia yang ditulis di Rust."
+        "Hanaamoet is a small question-answering model written in Rust."
     );
 
-    let out = bin().arg("  apa   ITU hanaamoet ? ").output().unwrap();
+    let out = bin().arg("  what   IS hanaamoet ? ").output().unwrap();
     assert_eq!(
         String::from_utf8_lossy(&out.stdout).trim(),
-        "Hanaamoet adalah model tanya-jawab kecil berbahasa Indonesia yang ditulis di Rust."
+        "Hanaamoet is a small question-answering model written in Rust."
     );
 
-    let out = bin().arg("Ibu kota Indonesia di mana?").output().unwrap();
+    let out = bin().arg("Where is the capital of Indonesia?").output().unwrap();
     assert_eq!(
         String::from_utf8_lossy(&out.stdout).trim(),
-        "Ibu kota Indonesia adalah Jakarta."
+        "The capital of Indonesia is Jakarta."
     );
 }
 
 #[test]
 fn unquoted_words_are_joined_as_question() {
-    let out = bin().args(["apa", "itu", "hanaamoet"]).output().unwrap();
+    let out = bin().args(["what", "is", "hanaamoet"]).output().unwrap();
     assert!(String::from_utf8_lossy(&out.stdout).contains("Rust"));
 }
 
@@ -38,7 +38,7 @@ fn unknown_question_gives_fallback() {
     let out = bin().arg("xyzzy plugh").output().unwrap();
     assert_eq!(
         String::from_utf8_lossy(&out.stdout).trim(),
-        "Maaf, saya belum tahu jawaban untuk pertanyaan itu."
+        "Sorry, I don't know the answer to that question yet."
     );
 }
 
@@ -48,13 +48,13 @@ fn train_prints_summary() {
     assert!(out.status.success());
     let text = String::from_utf8_lossy(&out.stdout);
     for prefix in [
-        "Sampel: ",
-        "Kosakata: ",
-        "Kelas jawaban: ",
-        "Loss akhir: ",
-        "Akurasi data latih: ",
+        "Samples: ",
+        "Vocabulary: ",
+        "Answer classes: ",
+        "Final loss: ",
+        "Training accuracy: ",
     ] {
-        assert!(text.contains(prefix), "tidak ada {prefix:?} di:\n{text}");
+        assert!(text.contains(prefix), "missing {prefix:?} in:\n{text}");
     }
 }
 
@@ -62,7 +62,7 @@ fn train_prints_summary() {
 fn help_and_unknown_flag() {
     let out = bin().arg("--help").output().unwrap();
     assert!(out.status.success());
-    assert!(String::from_utf8_lossy(&out.stdout).contains("Pemakaian:"));
+    assert!(String::from_utf8_lossy(&out.stdout).contains("Usage:"));
 
     let out = bin().arg("--tidak-ada").output().unwrap();
     assert_eq!(out.status.code(), Some(2));
@@ -81,7 +81,7 @@ fn interactive_mode_answers_skips_blank_and_exits() {
         .stdin
         .take()
         .unwrap()
-        .write_all(b"Apa itu hanaamoet?\n\nquit\n")
+        .write_all(b"What is hanaamoet?\n\nquit\n")
         .unwrap();
     let out = child.wait_with_output().unwrap();
     assert!(out.status.success());

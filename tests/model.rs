@@ -4,16 +4,16 @@ use hanaamoet::model::{FALLBACK_ANSWER, QaModel};
 fn toy_pairs() -> Vec<QaPair> {
     vec![
         QaPair {
-            question: "apel merah".into(),
-            answer: "buah apel".into(),
+            question: "crimson apple".into(),
+            answer: "apple fruit".into(),
         },
         QaPair {
-            question: "pisang kuning".into(),
-            answer: "buah pisang".into(),
+            question: "golden banana".into(),
+            answer: "banana fruit".into(),
         },
         QaPair {
-            question: "mobil cepat".into(),
-            answer: "kendaraan mobil".into(),
+            question: "speedy car".into(),
+            answer: "car vehicle".into(),
         },
     ]
 }
@@ -25,16 +25,16 @@ fn trains_to_full_accuracy_on_toy_data() {
     assert_eq!(model.answer_count(), 3);
     assert_eq!(model.train_accuracy(), 1.0);
     assert!(model.train_loss() < 0.05, "loss {}", model.train_loss());
-    assert_eq!(model.predict("apel"), "buah apel");
-    assert_eq!(model.predict("pisang"), "buah pisang");
-    assert_eq!(model.predict("mobil"), "kendaraan mobil");
+    assert_eq!(model.predict("apple"), "apple fruit");
+    assert_eq!(model.predict("banana"), "banana fruit");
+    assert_eq!(model.predict("car"), "car vehicle");
 }
 
 #[test]
 fn empty_or_unknown_input_returns_fallback() {
     let model = QaModel::train(&toy_pairs());
     assert_eq!(model.predict(""), FALLBACK_ANSWER);
-    assert_eq!(model.predict("yang dan di"), FALLBACK_ANSWER);
+    assert_eq!(model.predict("the and is"), FALLBACK_ANSWER);
     assert_eq!(model.predict("zzz yyy"), FALLBACK_ANSWER);
     assert!(model.predict_proba("").is_none());
 }
@@ -42,8 +42,8 @@ fn empty_or_unknown_input_returns_fallback() {
 #[test]
 fn answers_builtin_knowledge_questions() {
     let model = QaModel::train(&embedded());
-    assert!(model.predict("Apa itu hanaamoet?").contains("Rust"));
-    assert!(model.predict("Ibu kota Indonesia di mana?").contains("Jakarta"));
+    assert!(model.predict("What is hanaamoet?").contains("Rust"));
+    assert!(model.predict("Where is the capital of Indonesia?").contains("Jakarta"));
 }
 
 #[test]
@@ -55,6 +55,6 @@ fn trains_builtin_knowledge_quickly() {
     assert_eq!(model.train_accuracy(), 1.0);
     assert!(
         elapsed < std::time::Duration::from_secs(1),
-        "pelatihan terlalu lama: {elapsed:?}"
+        "training too slow: {elapsed:?}"
     );
 }

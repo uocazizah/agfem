@@ -4,10 +4,10 @@ use crate::knowledge::QaPair;
 use crate::tokenizer::tokenize;
 
 pub const CONFIDENCE_THRESHOLD: f32 = 0.5;
-pub const FALLBACK_ANSWER: &str = "Maaf, saya belum tahu jawaban untuk pertanyaan itu.";
+pub const FALLBACK_ANSWER: &str = "Sorry, I don't know the answer to that question yet.";
 
 const HIDDEN: usize = 64;
-const LR: f32 = 0.5;
+const LR: f32 = 0.7;
 const MOMENTUM: f32 = 0.9;
 const MAX_EPOCHS: usize = 1000;
 const LOSS_TOLERANCE: f32 = 0.001;

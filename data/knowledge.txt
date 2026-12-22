@@ -1,44 +1,44 @@
-# Basis pengetahuan hanaamoet
-# Format: pertanyaan | jawaban
+# hanaamoet knowledge base
+# Format: question | answer
 
-# Tentang hanaamoet
-Apa itu hanaamoet? | Hanaamoet adalah model tanya-jawab kecil berbahasa Indonesia yang ditulis di Rust.
-Hanaamoet itu apa? | Hanaamoet adalah model tanya-jawab kecil berbahasa Indonesia yang ditulis di Rust.
-Apa kemampuan hanaamoet? | Saya bisa menjawab pertanyaan seputar hanaamoet dan pengetahuan umum yang ada di basis pengetahuan saya.
-Apa yang bisa kamu lakukan? | Saya bisa menjawab pertanyaan seputar hanaamoet dan pengetahuan umum yang ada di basis pengetahuan saya.
-Apa keterbatasan hanaamoet? | Hanaamoet hanya bisa menjawab berdasarkan basis pengetahuan yang tertanam dan tidak memahami makna kalimat secara mendalam.
-Apa saja keterbatasan hanaamoet? | Hanaamoet hanya bisa menjawab berdasarkan basis pengetahuan yang tertanam dan tidak memahami makna kalimat secara mendalam.
-Siapa yang membuat hanaamoet? | Hanaamoet dibuat sebagai proyek Rust kecil untuk belajar membuat model tanya-jawab.
-Siapa pencipta hanaamoet? | Hanaamoet dibuat sebagai proyek Rust kecil untuk belajar membuat model tanya-jawab.
-Bagaimana cara kerja hanaamoet? | Hanaamoet mengubah pertanyaan menjadi kata kunci, lalu model saraf kecil memilih jawaban yang paling cocok.
-Bagaimana hanaamoet dilatih? | Hanaamoet dilatih dari basis pengetahuan setiap kali program dijalankan.
-Bahasa apa yang dipakai hanaamoet? | Hanaamoet ditulis dalam bahasa pemrograman Rust.
-Apa itu Rust? | Rust adalah bahasa pemrograman sistem yang cepat dan aman.
-Apa nama kamu? | Nama saya Hanaamoet, model tanya-jawab kecil yang ditulis di Rust.
-Siapa nama kamu? | Nama saya Hanaamoet, model tanya-jawab kecil yang ditulis di Rust.
+# About hanaamoet
+What is hanaamoet? | Hanaamoet is a small question-answering model written in Rust.
+Hanaamoet, what is it? | Hanaamoet is a small question-answering model written in Rust.
+What are the capabilities of hanaamoet? | I can answer questions about hanaamoet and general knowledge stored in my knowledge base.
+What tasks can hanaamoet perform? | I can answer questions about hanaamoet and general knowledge stored in my knowledge base.
+What are the limitations of hanaamoet? | Hanaamoet only answers from its built-in knowledge base and does not understand language deeply.
+What is a limitation of hanaamoet? | Hanaamoet only answers from its built-in knowledge base and does not understand language deeply.
+Who made hanaamoet? | Hanaamoet was built as a small Rust project for learning how to create a question-answering model.
+Who created hanaamoet? | Hanaamoet was built as a small Rust project for learning how to create a question-answering model.
+How does hanaamoet work? | Hanaamoet turns a question into keywords, then a small neural network picks the best matching answer.
+How is hanaamoet trained? | Hanaamoet is trained from its knowledge base every time the program starts.
+What language is hanaamoet written in? | Hanaamoet is written in the Rust programming language.
+What is Rust? | Rust is a fast and safe systems programming language.
+What is your name? | My name is Hanaamoet, a small question-answering model written in Rust.
+Tell me your name | My name is Hanaamoet, a small question-answering model written in Rust.
 
-# Pengetahuan umum
-Di mana ibu kota Indonesia? | Ibu kota Indonesia adalah Jakarta.
-Apa ibu kota Indonesia? | Ibu kota Indonesia adalah Jakarta.
-Berapa jumlah provinsi di Indonesia? | Indonesia memiliki 38 provinsi.
-Apa ibukota Jepang? | Ibu kota Jepang adalah Tokyo.
-Apa ibu kota Jepang? | Ibu kota Jepang adalah Tokyo.
-Siapa presiden pertama Indonesia? | Presiden pertama Indonesia adalah Soekarno.
-Kapan Indonesia merdeka? | Indonesia merdeka pada 17 Agustus 1945.
-Siapa proklamator kemerdekaan Indonesia? | Proklamator kemerdekaan Indonesia adalah Soekarno dan Mohammad Hatta.
-Apa lambang negara Indonesia? | Lambang negara Indonesia adalah Garuda Pancasila.
-Berapa jumlah pulau di Indonesia? | Indonesia memiliki lebih dari 17.000 pulau.
-Apa ibu kota Prancis? | Ibu kota Prancis adalah Paris.
-Apa ibu kota Inggris? | Ibu kota Inggris adalah London.
-Siapa penemu lampu? | Penemu lampu pijar adalah Thomas Alva Edison.
-Apa planet terbesar di tata surya? | Planet terbesar di tata surya adalah Jupiter.
-Berapa lama bumi mengelilingi matahari? | Bumi mengelilingi matahari selama sekitar 365 hari.
-Apa sumber energi utama bumi? | Sumber energi utama bumi adalah matahari.
+# General knowledge
+Where is the capital of Indonesia? | The capital of Indonesia is Jakarta.
+What is the capital of Indonesia? | The capital of Indonesia is Jakarta.
+How many provinces does Indonesia have? | Indonesia has 38 provinces.
+What is the capital of Japan? | The capital of Japan is Tokyo.
+Where is the capital of Japan? | The capital of Japan is Tokyo.
+Who was the first president of Indonesia? | The first president of Indonesia was Soekarno.
+When did Indonesia gain independence? | Indonesia gained independence on 17 August 1945.
+Who proclaimed Indonesian independence? | Indonesian independence was proclaimed by Soekarno and Mohammad Hatta.
+What is the national symbol of Indonesia? | The national symbol of Indonesia is Garuda Pancasila.
+How many islands does Indonesia have? | Indonesia has more than 17,000 islands.
+What is the capital of France? | The capital of France is Paris.
+What is the capital of England? | The capital of England is London.
+Who invented the light bulb? | The light bulb was invented by Thomas Alva Edison.
+What is the largest planet in the solar system? | The largest planet in the solar system is Jupiter.
+How long does Earth take to orbit the Sun? | Earth takes about 365 days to orbit the Sun.
+What is the main source of energy for Earth? | The main source of energy for Earth is the Sun.
 
-# Sapaan
-Halo | Halo! Ada yang bisa saya bantu?
-Hai | Halo! Ada yang bisa saya bantu?
-Selamat pagi | Selamat pagi! Ada yang bisa saya bantu?
-Terima kasih | Sama-sama!
-Makasih | Sama-sama!
-Sampai jumpa | Sampai jumpa juga!
+# Greetings
+Hello | Hello! How can I help you?
+Hi | Hello! How can I help you?
+Good morning | Good morning! How can I help you?
+Thank you | You are welcome!
+Thanks | You are welcome!
+Goodbye | Goodbye! See you later!

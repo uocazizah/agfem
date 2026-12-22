@@ -5,13 +5,13 @@ use hanaamoet::knowledge::embedded;
 use hanaamoet::model::QaModel;
 
 const USAGE: &str = "\
-hanaamoet - model tanya-jawab kecil
+hanaamoet - a small question-answering model
 
-Pemakaian:
-  hanaamoet \"pertanyaan\"   Jawab satu pertanyaan lalu keluar
-  hanaamoet                Mode interaktif (ketik exit atau quit untuk keluar)
-  hanaamoet --train        Tampilkan ringkasan pelatihan
-  hanaamoet --help         Tampilkan bantuan ini";
+Usage:
+  hanaamoet \"question\"   Answer one question and exit
+  hanaamoet              Interactive mode (type exit or quit to leave)
+  hanaamoet --train      Show a training summary
+  hanaamoet --help       Show this help";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -47,15 +47,15 @@ fn main() -> ExitCode {
         "--train" if args.len() == 1 => {
             let pairs = embedded();
             let model = QaModel::train(&pairs);
-            println!("Sampel: {}", pairs.len());
-            println!("Kosakata: {}", model.vocab_size());
-            println!("Kelas jawaban: {}", model.answer_count());
-            println!("Loss akhir: {:.4}", model.train_loss());
-            println!("Akurasi data latih: {:.1}%", model.train_accuracy() * 100.0);
+            println!("Samples: {}", pairs.len());
+            println!("Vocabulary: {}", model.vocab_size());
+            println!("Answer classes: {}", model.answer_count());
+            println!("Final loss: {:.4}", model.train_loss());
+            println!("Training accuracy: {:.1}%", model.train_accuracy() * 100.0);
             ExitCode::SUCCESS
         }
         flag if flag.starts_with('-') => {
-            eprintln!("Opsi tidak dikenal: {flag}");
+            eprintln!("Unknown option: {flag}");
             eprintln!("{USAGE}");
             ExitCode::from(2)
         }

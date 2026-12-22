@@ -13,15 +13,15 @@ pub fn parse(input: &str) -> Result<Vec<QaPair>, String> {
             continue;
         }
         let Some((question, answer)) = line.split_once('|') else {
-            return Err(format!("baris {line_no}: tanda '|' tidak ditemukan"));
+            return Err(format!("line {line_no}: missing '|' separator"));
         };
         let question = question.trim();
         let answer = answer.trim();
         if question.is_empty() {
-            return Err(format!("baris {line_no}: pertanyaan kosong"));
+            return Err(format!("line {line_no}: empty question"));
         }
         if answer.is_empty() {
-            return Err(format!("baris {line_no}: jawaban kosong"));
+            return Err(format!("line {line_no}: empty answer"));
         }
         pairs.push(QaPair {
             question: question.to_string(),
@@ -33,5 +33,5 @@ pub fn parse(input: &str) -> Result<Vec<QaPair>, String> {
 
 pub fn embedded() -> Vec<QaPair> {
     parse(include_str!("../data/knowledge.txt"))
-        .expect("data/knowledge.txt bawaan tidak valid")
+        .expect("built-in data/knowledge.txt is invalid")
 }
