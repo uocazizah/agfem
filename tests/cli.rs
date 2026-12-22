@@ -2,22 +2,22 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 
 fn bin() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_hanaamoet"))
+    Command::new(env!("CARGO_BIN_EXE_agfem"))
 }
 
 #[test]
 fn answers_known_question_and_paraphrase() {
-    let out = bin().arg("What is hanaamoet?").output().unwrap();
+    let out = bin().arg("What is agfem?").output().unwrap();
     assert!(out.status.success());
     assert_eq!(
         String::from_utf8_lossy(&out.stdout).trim(),
-        "Hanaamoet is a small question-answering model written in Rust."
+        "Agfem is a small question-answering model written in Rust."
     );
 
-    let out = bin().arg("  what   IS hanaamoet ? ").output().unwrap();
+    let out = bin().arg("  what   IS agfem ? ").output().unwrap();
     assert_eq!(
         String::from_utf8_lossy(&out.stdout).trim(),
-        "Hanaamoet is a small question-answering model written in Rust."
+        "Agfem is a small question-answering model written in Rust."
     );
 
     let out = bin()
@@ -32,7 +32,7 @@ fn answers_known_question_and_paraphrase() {
 
 #[test]
 fn unquoted_words_are_joined_as_question() {
-    let out = bin().args(["what", "is", "hanaamoet"]).output().unwrap();
+    let out = bin().args(["what", "is", "agfem"]).output().unwrap();
     assert!(String::from_utf8_lossy(&out.stdout).contains("Rust"));
 }
 
@@ -84,7 +84,7 @@ fn interactive_mode_answers_skips_blank_and_exits() {
         .stdin
         .take()
         .unwrap()
-        .write_all(b"What is hanaamoet?\n\nquit\n")
+        .write_all(b"What is agfem?\n\nquit\n")
         .unwrap();
     let out = child.wait_with_output().unwrap();
     assert!(out.status.success());
@@ -96,7 +96,7 @@ fn interactive_mode_answers_skips_blank_and_exits() {
 }
 
 fn temp_path(name: &str) -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("hanaamoet_cli_{}_{}", std::process::id(), name))
+    std::env::temp_dir().join(format!("agfem_cli_{}_{}", std::process::id(), name))
 }
 
 #[test]
@@ -114,7 +114,7 @@ fn knowledge_flag_uses_external_file() {
     );
 
     let out = bin()
-        .args(["--knowledge", path.to_str().unwrap(), "What is hanaamoet?"])
+        .args(["--knowledge", path.to_str().unwrap(), "What is agfem?"])
         .output()
         .unwrap();
     assert_eq!(
@@ -146,17 +146,13 @@ fn save_and_load_weights() {
     assert!(path.exists());
 
     let out = bin()
-        .args([
-            "--load-weights",
-            path.to_str().unwrap(),
-            "What is hanaamoet?",
-        ])
+        .args(["--load-weights", path.to_str().unwrap(), "What is agfem?"])
         .output()
         .unwrap();
     assert!(out.status.success());
     assert_eq!(
         String::from_utf8_lossy(&out.stdout).trim(),
-        "Hanaamoet is a small question-answering model written in Rust."
+        "Agfem is a small question-answering model written in Rust."
     );
 
     let out = bin()
@@ -210,13 +206,13 @@ fn cli_flag_errors() {
 fn load_weights_huge_count_does_not_abort() {
     let path = temp_path("huge_count.bin");
     let mut bytes = Vec::new();
-    bytes.extend_from_slice(b"HANAAMOET");
+    bytes.extend_from_slice(b"AGFEM");
     bytes.extend_from_slice(&3u32.to_le_bytes());
     bytes.extend_from_slice(&1_000_000u32.to_le_bytes());
     std::fs::write(&path, &bytes).unwrap();
     let cmd = format!(
         "ulimit -v 49152; exec '{}' --load-weights '{}' hello",
-        env!("CARGO_BIN_EXE_hanaamoet"),
+        env!("CARGO_BIN_EXE_agfem"),
         path.display()
     );
     let out = Command::new("sh").arg("-c").arg(cmd).output().unwrap();
@@ -308,16 +304,12 @@ fn load_then_save_weights_copies_model() {
     assert!(second.exists());
 
     let out = bin()
-        .args([
-            "--load-weights",
-            second.to_str().unwrap(),
-            "What is hanaamoet?",
-        ])
+        .args(["--load-weights", second.to_str().unwrap(), "What is agfem?"])
         .output()
         .unwrap();
     assert_eq!(
         String::from_utf8_lossy(&out.stdout).trim(),
-        "Hanaamoet is a small question-answering model written in Rust."
+        "Agfem is a small question-answering model written in Rust."
     );
     std::fs::remove_file(&first).ok();
     std::fs::remove_file(&second).ok();
@@ -326,7 +318,7 @@ fn load_then_save_weights_copies_model() {
 #[test]
 fn explain_flag_prints_answer_details() {
     let out = bin()
-        .args(["--explain", "What is hanaamoet?"])
+        .args(["--explain", "What is agfem?"])
         .output()
         .unwrap();
     assert!(out.status.success());
@@ -334,12 +326,12 @@ fn explain_flag_prints_answer_details() {
     let lines: Vec<&str> = stdout.lines().collect();
     assert_eq!(
         lines[0],
-        "Hanaamoet is a small question-answering model written in Rust."
+        "Agfem is a small question-answering model written in Rust."
     );
     assert!(lines[1].starts_with("confidence: "));
     assert!(lines[2].starts_with("similarity: "));
     assert!(lines[3].starts_with("closest question: "));
-    assert!(lines[3].contains("What is hanaamoet?"));
+    assert!(lines[3].contains("What is agfem?"));
 
     let out = bin().args(["--explain", "qqq vvv"]).output().unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout);
@@ -369,7 +361,7 @@ fn interactive_explain_prints_details() {
         .stdin
         .take()
         .unwrap()
-        .write_all(b"What is hanaamoet?\nquit\n")
+        .write_all(b"What is agfem?\nquit\n")
         .unwrap();
     let out = child.wait_with_output().unwrap();
     assert!(out.status.success());
@@ -378,7 +370,7 @@ fn interactive_explain_prints_details() {
     assert_eq!(lines.len(), 4, "stdout:\n{stdout}");
     assert_eq!(
         lines[0],
-        "Hanaamoet is a small question-answering model written in Rust."
+        "Agfem is a small question-answering model written in Rust."
     );
     assert!(lines[1].starts_with("confidence: "));
     assert!(lines[2].starts_with("similarity: "));

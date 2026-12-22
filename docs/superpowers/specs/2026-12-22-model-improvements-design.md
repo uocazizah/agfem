@@ -34,7 +34,7 @@ opsi 1 (karakter n-gram), 3 (TF-IDF), dan 6 (optimizer/arsitektur).
   `c:<ru`, `c:rus`, `c:st>`).
 - TF biner (kehadiran fitur, unik), `idf = ln((1 + N) / (1 + df)) + 1`,
   vektor masukan = nilai `idf` untuk fitur aktif lalu dinormalisasi L2.
-- Format bobot versi 2: magic `HANAAMOET`, versi `u32 = 2`, kosakata, jawaban,
+- Format bobot versi 2: magic `AGFEM`, versi `u32 = 2`, kosakata, jawaban,
   hidden, `idf` (`V` f32), `w1`, `b1`, `w2`, `b2`, `train_loss`,
   `train_accuracy`; validasi seperti versi 1 (sisa byte, batas entri, ukuran).
 - Pelatihan dimulai dari nol setiap program mulai; tanpa file bobot v1.

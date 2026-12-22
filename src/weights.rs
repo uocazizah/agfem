@@ -4,7 +4,7 @@ use std::path::Path;
 
 use crate::model::{QaModel, Sample};
 
-const MAGIC: &[u8; 9] = b"HANAAMOET";
+const MAGIC: &[u8] = b"AGFEM";
 const VERSION: u32 = 3;
 const MAX_ENTRIES: u32 = 1_000_000;
 
@@ -295,7 +295,7 @@ mod tests {
         }]);
         model.idf.pop();
         let path =
-            std::env::temp_dir().join(format!("hanaamoet_idf_mismatch_{}.bin", std::process::id()));
+            std::env::temp_dir().join(format!("agfem_idf_mismatch_{}.bin", std::process::id()));
         let err = super::save_model(&model, &path).unwrap_err();
         assert!(err.contains("idf length mismatch"), "error: {err}");
         assert!(!path.exists());

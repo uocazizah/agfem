@@ -39,27 +39,27 @@ jobs:
 
       - name: Train model and save weights
         run: |
-          ./target/release/hanaamoet --train --save-weights hanaamoet-weights.bin | tee train-summary.txt
-          test -s hanaamoet-weights.bin
+          ./target/release/agfem --train --save-weights agfem-weights.bin | tee train-summary.txt
+          test -s agfem-weights.bin
 
       - name: Smoke test saved weights
         run: |
-          answer=$(./target/release/hanaamoet --load-weights hanaamoet-weights.bin "What is hanaamoet?")
+          answer=$(./target/release/agfem --load-weights agfem-weights.bin "What is agfem?")
           echo "$answer"
           echo "$answer" | grep -q "Rust"
 
       - name: Package binary artifact
         run: |
-          mkdir -p dist/hanaamoet-linux-x86_64
-          cp target/release/hanaamoet hanaamoet-weights.bin train-summary.txt dist/hanaamoet-linux-x86_64/
-          tar -czf hanaamoet-linux-x86_64.tar.gz -C dist hanaamoet-linux-x86_64
+          mkdir -p dist/agfem-linux-x86_64
+          cp target/release/agfem agfem-weights.bin train-summary.txt dist/agfem-linux-x86_64/
+          tar -czf agfem-linux-x86_64.tar.gz -C dist agfem-linux-x86_64
 
       - name: Upload weights artifact
         uses: actions/upload-artifact@v7
         with:
-          name: hanaamoet-weights
+          name: agfem-weights
           path: |
-            hanaamoet-weights.bin
+            agfem-weights.bin
             train-summary.txt
           if-no-files-found: error
           retention-days: 30
@@ -67,7 +67,7 @@ jobs:
       - name: Upload binary artifact
         uses: actions/upload-artifact@v7
         with:
-          name: hanaamoet-linux-x86_64
-          path: hanaamoet-linux-x86_64.tar.gz
+          name: agfem-linux-x86_64
+          path: agfem-linux-x86_64.tar.gz
           if-no-files-found: error
           retention-days: 30

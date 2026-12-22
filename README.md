@@ -1,6 +1,6 @@
-# hanaamoet
+# Agfem
 
-Hanaamoet is a tiny question-answering model written in Rust. It takes text in
+Agfem is a tiny question-answering model written in Rust. It takes text in
 and returns text out. It trains a small neural network from an embedded
 knowledge base every time it starts — no external services, no network access,
 and no third-party crates.
@@ -36,8 +36,8 @@ cargo build --release
 Ask a single question:
 
 ```bash
-$ cargo run --release -- "What is hanaamoet?"
-Hanaamoet is a small question-answering model written in Rust.
+$ cargo run --release -- "What is agfem?"
+Agfem is a small question-answering model written in Rust.
 
 $ cargo run --release -- "Where is the capital of Indonesia?"
 The capital of Indonesia is Jakarta.
@@ -62,17 +62,17 @@ Explain an answer (confidence, cosine similarity to the closest training
 question, and that question):
 
 ```bash
-$ cargo run --release -- --explain "What is hanaamoet?"
-Hanaamoet is a small question-answering model written in Rust.
-confidence: 0.996
+$ cargo run --release -- --explain "What is agfem?"
+Agfem is a small question-answering model written in Rust.
+confidence: 0.998
 similarity: 1.000
-closest question: What is hanaamoet?
+closest question: What is agfem?
 
-$ cargo run --release -- --explain "What is hanaamot?"
-Hanaamoet is a small question-answering model written in Rust.
-confidence: 0.978
-similarity: 0.770
-closest question: What is hanaamoet?
+$ cargo run --release -- --explain "What is agfemm?"
+Agfem is a small question-answering model written in Rust.
+confidence: 0.992
+similarity: 0.822
+closest question: What is agfem?
 ```
 
 Show a training summary:
@@ -80,9 +80,9 @@ Show a training summary:
 ```bash
 $ cargo run --release -- --train
 Samples: 36
-Vocabulary: 312
+Vocabulary: 310
 Answer classes: 27
-Final loss: 0.0009
+Final loss: 0.0010
 Training accuracy: 100.0%
 ```
 
@@ -93,7 +93,7 @@ cargo run --release -- --help
 ```
 
 Unquoted words are joined into one question, e.g.
-`cargo run --release -- what is hanaamoet` works too.
+`cargo run --release -- what is agfem` works too.
 
 ## Adding Knowledge
 
@@ -118,7 +118,7 @@ Use a knowledge file other than the built-in one (same `question | answer`
 format):
 
 ```bash
-cargo run --release -- --knowledge my_knowledge.txt "What is hanaamoet?"
+cargo run --release -- --knowledge my_knowledge.txt "What is agfem?"
 cargo run --release -- --train --knowledge my_knowledge.txt
 ```
 
@@ -134,13 +134,13 @@ network weights, so it can answer without the original knowledge file. Load it
 to skip training at startup:
 
 ```bash
-cargo run --release -- --load-weights model.bin "What is hanaamoet?"
+cargo run --release -- --load-weights model.bin "What is agfem?"
 cargo run --release -- --load-weights model.bin
 ```
 
 `--train --save-weights model.bin` prints the training summary and saves in one
 run. `--load-weights` cannot be combined with `--knowledge` or `--train`.
-Weight files use a small binary format (magic `HANAAMOET`, version 3,
+Weight files use a small binary format (magic `AGFEM`, version 3,
 little-endian `f32` values, including the IDF table and the training samples
 used for similarity checks) with validation on load; corrupted, truncated, or
 older version-1/version-2 files are rejected with a clear error.
@@ -175,7 +175,7 @@ older version-1/version-2 files are rejected with a clear error.
 ## Project Structure
 
 ```
-Cargo.toml            # package hanaamoet, edition 2024, no dependencies
+Cargo.toml            # package agfem, edition 2024, no dependencies
 data/knowledge.txt    # embedded question/answer knowledge base
 src/lib.rs            # library modules: tokenizer, knowledge, model, weights
 src/tokenizer.rs      # normalization, tokenization, stopwords
@@ -208,27 +208,27 @@ The workflow:
    (`cargo clippy --all-targets -- -D warnings`),
 2. runs `cargo test --locked`,
 3. builds the release binary,
-4. trains the model and saves `hanaamoet-weights.bin`,
+4. trains the model and saves `agfem-weights.bin`,
 5. smoke-tests the saved weights, and
 6. uploads two artifacts (kept for 30 days):
-   - `hanaamoet-weights`: `hanaamoet-weights.bin` and `train-summary.txt`,
-   - `hanaamoet-linux-x86_64`: `hanaamoet-linux-x86_64.tar.gz` containing the
+   - `agfem-weights`: `agfem-weights.bin` and `train-summary.txt`,
+   - `agfem-linux-x86_64`: `agfem-linux-x86_64.tar.gz` containing the
      release binary, weights, and training summary.
 
 Download artifacts from the **Actions** tab of the repository (select a run,
 then **Artifacts**). To use the weights with a local build:
 
 ```bash
-unzip hanaamoet-weights.zip
-cargo run --release -- --load-weights hanaamoet-weights.bin "What is hanaamoet?"
-cargo run --release -- --load-weights hanaamoet-weights.bin
+unzip agfem-weights.zip
+cargo run --release -- --load-weights agfem-weights.bin "What is agfem?"
+cargo run --release -- --load-weights agfem-weights.bin
 ```
 
 Or use the binary bundle without building anything:
 
 ```bash
-tar xzf hanaamoet-linux-x86_64.tar.gz
-./hanaamoet-linux-x86_64/hanaamoet --load-weights hanaamoet-linux-x86_64/hanaamoet-weights.bin "What is hanaamoet?"
+tar xzf agfem-linux-x86_64.tar.gz
+./agfem-linux-x86_64/agfem --load-weights agfem-linux-x86_64/agfem-weights.bin "What is agfem?"
 ```
 
 Pushing a tag matching `v*` also triggers `.github/workflows/release.yml`,

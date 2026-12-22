@@ -1,4 +1,4 @@
-use hanaamoet::knowledge::{embedded, load, parse};
+use agfem::knowledge::{embedded, load, parse};
 
 #[test]
 fn parses_valid_lines_and_skips_comments_and_blanks() {
@@ -31,7 +31,7 @@ fn embedded_knowledge_parses_and_has_core_entries() {
             .iter()
             .all(|p| !p.question.is_empty() && !p.answer.is_empty())
     );
-    assert!(pairs.iter().any(|p| p.question == "What is hanaamoet?"));
+    assert!(pairs.iter().any(|p| p.question == "What is agfem?"));
 }
 
 #[test]
@@ -49,14 +49,14 @@ fn embedded_knowledge_covers_spec_content() {
     assert!(
         !limits
             .answer
-            .starts_with("Hanaamoet is a small question-answering model"),
+            .starts_with("Agfem is a small question-answering model"),
         "limitations answer: {}",
         limits.answer
     );
 }
 
 fn temp_path(name: &str) -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("hanaamoet_{}_{}", std::process::id(), name))
+    std::env::temp_dir().join(format!("agfem_{}_{}", std::process::id(), name))
 }
 
 #[test]

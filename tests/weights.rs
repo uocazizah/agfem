@@ -1,11 +1,11 @@
 use std::path::{Path, PathBuf};
 
-use hanaamoet::knowledge::QaPair;
-use hanaamoet::model::QaModel;
-use hanaamoet::weights::{load_model, save_model};
+use agfem::knowledge::QaPair;
+use agfem::model::QaModel;
+use agfem::weights::{load_model, save_model};
 
 fn temp_path(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("hanaamoet_{}_{}", std::process::id(), name))
+    std::env::temp_dir().join(format!("agfem_{}_{}", std::process::id(), name))
 }
 
 fn toy_model() -> QaModel {
@@ -49,7 +49,7 @@ fn roundtrip_preserves_model() {
 
 #[test]
 fn save_reports_unwritable_path() {
-    let path = Path::new("/tidak-ada-dir/hanaamoet/model.bin");
+    let path = Path::new("/tidak-ada-dir/agfem/model.bin");
     let err = save_model(&toy_model(), path).unwrap_err();
     assert!(err.contains("cannot write"), "error: {err}");
 }
@@ -63,7 +63,7 @@ fn load_rejects_bad_magic_and_version() {
     let good = temp_path("good_version.bin");
     save_model(&toy_model(), &good).unwrap();
     let mut bytes = std::fs::read(&good).unwrap();
-    bytes[9..13].copy_from_slice(&99u32.to_le_bytes());
+    bytes[5..9].copy_from_slice(&99u32.to_le_bytes());
     std::fs::write(&path, &bytes).unwrap();
     let err = load_model(&path).unwrap_err();
     assert!(err.contains("version"), "error: {err}");
@@ -108,7 +108,7 @@ fn load_rejects_old_version() {
     let good = temp_path("good_v2.bin");
     save_model(&toy_model(), &good).unwrap();
     let mut bytes = std::fs::read(&good).unwrap();
-    bytes[9..13].copy_from_slice(&1u32.to_le_bytes());
+    bytes[5..9].copy_from_slice(&1u32.to_le_bytes());
     let old = temp_path("v1.bin");
     std::fs::write(&old, &bytes).unwrap();
     let err = load_model(&old).unwrap_err();
@@ -122,7 +122,7 @@ fn load_rejects_old_v2_file() {
     let good = temp_path("good_v3.bin");
     save_model(&toy_model(), &good).unwrap();
     let mut bytes = std::fs::read(&good).unwrap();
-    bytes[9..13].copy_from_slice(&2u32.to_le_bytes());
+    bytes[5..9].copy_from_slice(&2u32.to_le_bytes());
     let old = temp_path("v2.bin");
     std::fs::write(&old, &bytes).unwrap();
     let err = load_model(&old).unwrap_err();
@@ -155,7 +155,7 @@ fn sample_offsets(bytes: &[u8]) -> (usize, usize, usize, usize) {
         data: bytes,
         pos: 0,
     };
-    c.skip(9);
+    c.skip(5);
     assert_eq!(c.u32(), 3);
     let vocab = c.u32() as usize;
     for _ in 0..vocab {

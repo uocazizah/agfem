@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Upgrade `hanaamoet` with character 3-gram + word features, TF-IDF weighting, and an Adam-trained `V → 128 → K` MLP with L2 regularization, plus weight format version 2.
+**Goal:** Upgrade `agfem` with character 3-gram + word features, TF-IDF weighting, and an Adam-trained `V → 128 → K` MLP with L2 regularization, plus weight format version 2.
 
 **Architecture:** `model.rs` extracts word and `<token>`-padded character 3-gram features, computes smoothed IDF over training questions, builds L2-normalized sparse TF-IDF inputs, and trains a one-hidden-layer MLP with full-batch Adam + decoupled L2. `weights.rs` serializes the new `idf` vector under version 2 and rejects v1 files.
 
@@ -36,7 +36,7 @@
 - Modify: `tests/model.rs`
 
 **Interfaces:**
-- Consumes: `hanaamoet::tokenizer::tokenize(&str) -> Vec<String>`, `hanaamoet::knowledge::QaPair`.
+- Consumes: `agfem::tokenizer::tokenize(&str) -> Vec<String>`, `agfem::knowledge::QaPair`.
 - Produces: `QaModel` dengan field baru `pub(crate) idf: Vec<f32>` (panjang `V`); semua metode publik yang ada tidak berubah tanda tangannya.
 
 - [ ] **Step 1: Write the failing tests**

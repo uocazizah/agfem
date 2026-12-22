@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Tiny pure-Rust question-answering model `hanaamoet` (text in, text out) with
+- Tiny pure-Rust question-answering model **Agfem** (`agfem`) (text in, text out) with
   an embedded `question | answer` knowledge base (`data/knowledge.txt`), word +
   character 3-gram TF-IDF features, an `V -> 128 -> K` MLP trained with Adam
   and L2 regularization, and a confidence fallback threshold of 0.5.

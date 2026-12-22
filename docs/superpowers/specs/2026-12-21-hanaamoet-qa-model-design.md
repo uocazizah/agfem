@@ -1,24 +1,24 @@
-# Rancangan Model Tanya-Jawab `hanaamoet`
+# Rancangan Model Tanya-Jawab `agfem`
 
 Tanggal: 2026-12-21
 
 ## Maksud dan Alasan
 
-Membuat model AI kecil untuk tanya jawab di dalam proyek Rust `hanaamoet`,
+Membuat model AI kecil untuk tanya jawab di dalam proyek Rust `agfem`,
 dengan antarmuka teks masuk → teks keluar seperti model AI pada umumnya.
-Nama model mengikuti nama package Cargo, yaitu `hanaamoet`.
+Nama model mengikuti nama package Cargo, yaitu `agfem`.
 
 Pemilik proyek memilih pendekatan gabungan: model saraf kecil yang benar-benar
 dilatih dari basis pengetahuan tertanam, lalu mengeluarkan jawaban berupa teks.
 
 ## Tujuan
 
-- Binary `hanaamoet` menerima pertanyaan berbahasa Indonesia (teks) dan
+- Binary `agfem` menerima pertanyaan berbahasa Indonesia (teks) dan
   mengeluarkan jawaban (teks).
 - Model berupa jaringan saraf kecil (MLP) yang dilatih di Rust dari basis
   pengetahuan tanya-jawab yang ditanam di dalam binary.
-- Bisa dijalankan satu kali (`hanaamoet "apa itu hanaamoet?"`) atau mode
-  interaktif (`hanaamoet`).
+- Bisa dijalankan satu kali (`agfem "apa itu agfem?"`) atau mode
+  interaktif (`agfem`).
 - Basis pengetahuan mudah ditambah/diubah oleh pemilik proyek (satu file data).
 - Pertanyaan yang tidak dikenali dijawab dengan kalimat fallback yang sopan,
   bukan tebakan ngawur.
@@ -64,7 +64,7 @@ dilatih dari basis pengetahuan tertanam, lalu mengeluarkan jawaban berupa teks.
 ### Struktur Proyek
 
 ```
-Cargo.toml                 # package hanaamoet, edition 2024, tanpa dependensi
+Cargo.toml                 # package agfem, edition 2024, tanpa dependensi
 data/knowledge.txt         # basis pengetahuan, ditanam via include_str!
 src/lib.rs                 # modul: tokenizer, knowledge, model
 src/tokenizer.rs           # normalisasi + tokenisasi
@@ -84,7 +84,7 @@ docs/superpowers/specs/   # dokumen ini
   kosong membuat program gagal mulai dengan pesan jelas (nomor baris).
 - Setiap jawaban unik menjadi satu kelas output model. Dua pertanyaan boleh
   memetakan ke jawaban yang sama.
-- Isi bawaan: identitas model (`hanaamoet`), kemampuan dan keterbatasannya,
+- Isi bawaan: identitas model (`agfem`), kemampuan dan keterbatasannya,
   sapaan/terima kasih, serta beberapa fakta pengetahuan umum berbahasa
   Indonesia. Sekitar 25–40 pasangan; pemilik bisa menambah kapan saja.
 - Ditaman ke binary dengan `include_str!("../data/knowledge.txt")`.
@@ -122,15 +122,15 @@ docs/superpowers/specs/   # dokumen ini
 
 ### Antarmuka Baris Perintah
 
-- `hanaamoet "pertanyaan"` — cetak satu jawaban lalu keluar.
-- `hanaamoet` — mode interaktif: baca baris dari stdin, cetak jawaban per
+- `agfem "pertanyaan"` — cetak satu jawaban lalu keluar.
+- `agfem` — mode interaktif: baca baris dari stdin, cetak jawaban per
   baris, berhenti pada `exit`, `quit`, atau EOF. Prompt `> ` hanya dicetak
   bila stdin berupa terminal? Tidak perlu deteksi: cetak `Tanya: ` ke stdout
   sebelum membaca, atau lebih sederhana cetak `> ` ke stderr agar pipa stdout
   tetap bersih.
-- `hanaamoet --train` — latih lalu cetak ringkasan: jumlah sampel, jumlah
+- `agfem --train` — latih lalu cetak ringkasan: jumlah sampel, jumlah
   kosakata, jumlah kelas, loss akhir, akurasi data latih.
-- `hanaamoet --help` / `-h` — petunjuk singkat; argumen tak dikenal → pesan
+- `agfem --help` / `-h` — petunjuk singkat; argumen tak dikenal → pesan
   ke stderr dan kode keluar 2.
 - Output jawaban ke stdout, satu baris per jawaban.
 

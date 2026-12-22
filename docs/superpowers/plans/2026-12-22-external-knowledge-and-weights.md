@@ -2,18 +2,18 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Add `--knowledge <path>`, `--save-weights <path>`, and `--load-weights <path>` to `hanaamoet` so users can supply external QA files and save/load trained models without retraining.
+**Goal:** Add `--knowledge <path>`, `--save-weights <path>`, and `--load-weights <path>` to `agfem` so users can supply external QA files and save/load trained models without retraining.
 
-**Architecture:** `knowledge::load` reads an external QA file; `weights` serializes `QaModel` to a self-contained binary (magic `HANAAMOET`, version 1, little-endian f32) and validates on load; `main` gains a small option parser that combines these flags with existing modes.
+**Architecture:** `knowledge::load` reads an external QA file; `weights` serializes `QaModel` to a self-contained binary (magic `AGFEM`, version 1, little-endian f32) and validates on load; `main` gains a small option parser that combines these flags with existing modes.
 
-**Tech Stack:** Rust edition 2024, `std` only, existing `hanaamoet` lib/bin.
+**Tech Stack:** Rust edition 2024, `std` only, existing `agfem` lib/bin.
 
 **Spec:** `docs/superpowers/specs/2026-12-22-external-knowledge-and-weights-design.md`
 
 ## Global Constraints
 
 - Hanya `std`; jangan menambah dependensi di `Cargo.toml`.
-- Format bobot: biner little-endian, magic `HANAAMOET` (9 byte) + versi `u32 = 1`; batas jumlah entri ≤ 1_000_000; validasi `w1 = H×V`, `b1 = H`, `w2 = K×H`, `b2 = K`, dan tidak ada data terpotong/sisa.
+- Format bobot: biner little-endian, magic `AGFEM` (9 byte) + versi `u32 = 1`; batas jumlah entri ≤ 1_000_000; validasi `w1 = H×V`, `b1 = H`, `w2 = K×H`, `b2 = K`, dan tidak ada data terpotong/sisa.
 - Galat file/runtime → stderr, kode keluar 1; salah pakai flag → stderr, kode keluar 2.
 - Pesan galat berbahasa Inggris.
 - Jawaban satu-kali, ringkasan `--train`, dan konfirmasi simpan ke stdout; prompt interaktif `> ` ke stderr.
@@ -35,16 +35,16 @@
 - Modify: `tests/knowledge.rs`
 
 **Interfaces:**
-- Consumes: `hanaamoet::knowledge::parse(&str) -> Result<Vec<QaPair>, String>` (sudah ada).
+- Consumes: `agfem::knowledge::parse(&str) -> Result<Vec<QaPair>, String>` (sudah ada).
 - Produces: `pub fn load(path: &std::path::Path) -> Result<Vec<QaPair>, String>`; galat baca file berbentuk `cannot read <path>: <io error>`, galat parse berbentuk `<path>: <parse error>`.
 
 - [ ] **Step 1: Write the failing test**
 
-Tambahkan ke `tests/knowledge.rs` (tambahkan `use hanaamoet::knowledge::load;` dan helper):
+Tambahkan ke `tests/knowledge.rs` (tambahkan `use agfem::knowledge::load;` dan helper):
 
 ```rust
 fn temp_path(name: &str) -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("hanaamoet_{}_{}", std::process::id(), name))
+    std::env::temp_dir().join(format!("agfem_{}_{}", std::process::id(), name))
 }
 
 #[test]
@@ -108,7 +108,7 @@ git commit -m "feat: add external knowledge file loader"
 - Test: `tests/weights.rs`
 
 **Interfaces:**
-- Consumes: `hanaamoet::model::QaModel` (field `vocab`, `vocab_index`, `answers`, `w1`, `b1`, `w2`, `b2`, `train_loss`, `train_accuracy` menjadi `pub(crate)`; perilaku publik tidak berubah), `hanaamoet::knowledge::QaPair`.
+- Consumes: `agfem::model::QaModel` (field `vocab`, `vocab_index`, `answers`, `w1`, `b1`, `w2`, `b2`, `train_loss`, `train_accuracy` menjadi `pub(crate)`; perilaku publik tidak berubah), `agfem::knowledge::QaPair`.
 - Produces:
   - `pub fn save_model(model: &QaModel, path: &Path) -> Result<(), String>` — galat tulis berbentuk `cannot write <path>: <io error>`.
   - `pub fn load_model(path: &Path) -> Result<QaModel, String>` — galat berbentuk `cannot read <path>: <io error>` atau `invalid weights file: <reason>`.
@@ -120,12 +120,12 @@ git commit -m "feat: add external knowledge file loader"
 ```rust
 use std::path::{Path, PathBuf};
 
-use hanaamoet::knowledge::QaPair;
-use hanaamoet::model::QaModel;
-use hanaamoet::weights::{load_model, save_model};
+use agfem::knowledge::QaPair;
+use agfem::model::QaModel;
+use agfem::weights::{load_model, save_model};
 
 fn temp_path(name: &str) -> PathBuf {
-    std::env::temp_dir().join(format!("hanaamoet_{}_{}", std::process::id(), name))
+    std::env::temp_dir().join(format!("agfem_{}_{}", std::process::id(), name))
 }
 
 fn toy_model() -> QaModel {
@@ -155,7 +155,7 @@ fn roundtrip_preserves_model() {
 
 #[test]
 fn save_reports_unwritable_path() {
-    let path = Path::new("/tidak-ada-dir/hanaamoet/model.bin");
+    let path = Path::new("/tidak-ada-dir/agfem/model.bin");
     let err = save_model(&toy_model(), path).unwrap_err();
     assert!(err.contains("cannot write"), "error: {err}");
 }
@@ -237,7 +237,7 @@ git commit -m "feat: add binary weight file save and load"
 - Modify: `README.md`
 
 **Interfaces:**
-- Consumes: `hanaamoet::knowledge::{embedded, load}`, `hanaamoet::weights::{save_model, load_model}`, `hanaamoet::model::QaModel`.
+- Consumes: `agfem::knowledge::{embedded, load}`, `agfem::weights::{save_model, load_model}`, `agfem::model::QaModel`.
 - Produces: flag `--knowledge <path>`, `--save-weights <path>`, `--load-weights <path>`; konfirmasi standalone `Saved weights to <path>`.
 
 - [ ] **Step 1: Write the failing test**
@@ -246,7 +246,7 @@ Tambahkan ke `tests/cli.rs` (helper temp sama seperti Task 2):
 
 ```rust
 fn temp_path(name: &str) -> std::path::PathBuf {
-    std::env::temp_dir().join(format!("hanaamoet_cli_{}_{}", std::process::id(), name))
+    std::env::temp_dir().join(format!("agfem_cli_{}_{}", std::process::id(), name))
 }
 
 #[test]
@@ -261,7 +261,7 @@ fn knowledge_flag_uses_external_file() {
     assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "Rust is great.");
 
     let out = bin()
-        .args(["--knowledge", path.to_str().unwrap(), "What is hanaamoet?"])
+        .args(["--knowledge", path.to_str().unwrap(), "What is agfem?"])
         .output()
         .unwrap();
     assert_eq!(
@@ -286,13 +286,13 @@ fn save_and_load_weights() {
     assert!(path.exists());
 
     let out = bin()
-        .args(["--load-weights", path.to_str().unwrap(), "What is hanaamoet?"])
+        .args(["--load-weights", path.to_str().unwrap(), "What is agfem?"])
         .output()
         .unwrap();
     assert!(out.status.success());
     assert_eq!(
         String::from_utf8_lossy(&out.stdout).trim(),
-        "Hanaamoet is a small question-answering model written in Rust."
+        "Agfem is a small question-answering model written in Rust."
     );
 
     let out = bin()

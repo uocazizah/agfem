@@ -1,8 +1,8 @@
-use hanaamoet::tokenizer::tokenize;
+use agfem::tokenizer::tokenize;
 
 #[test]
 fn lowers_and_splits_on_non_alphanumeric() {
-    assert_eq!(tokenize("What is HANAAMOET?!"), vec!["hanaamoet"]);
+    assert_eq!(tokenize("What is AGFEM?!"), vec!["agfem"]);
 }
 
 #[test]

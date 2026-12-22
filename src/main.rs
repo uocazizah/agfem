@@ -2,22 +2,22 @@ use std::io::{self, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-use hanaamoet::knowledge::{embedded, load};
-use hanaamoet::model::QaModel;
-use hanaamoet::weights::{load_model, save_model};
+use agfem::knowledge::{embedded, load};
+use agfem::model::QaModel;
+use agfem::weights::{load_model, save_model};
 
 const USAGE: &str = "\
-hanaamoet - a small question-answering model
+agfem - a small question-answering model
 
 Usage:
-  hanaamoet \"question\"                  Answer one question and exit
-  hanaamoet                            Interactive mode (type exit or quit to leave)
-  hanaamoet --train                    Show a training summary
-  hanaamoet --knowledge <path> ...     Use an external knowledge file
-  hanaamoet --save-weights <path> ...  Save trained weights to a file
-  hanaamoet --load-weights <path> ...  Load saved weights and skip training
-  hanaamoet --explain \"question\"      Explain an answer (confidence, similarity, closest question)
-  hanaamoet --help                     Show this help";
+  agfem \"question\"                  Answer one question and exit
+  agfem                            Interactive mode (type exit or quit to leave)
+  agfem --train                    Show a training summary
+  agfem --knowledge <path> ...     Use an external knowledge file
+  agfem --save-weights <path> ...  Save trained weights to a file
+  agfem --load-weights <path> ...  Load saved weights and skip training
+  agfem --explain \"question\"      Explain an answer (confidence, similarity, closest question)
+  agfem --help                     Show this help";
 
 #[derive(Default)]
 struct Options {

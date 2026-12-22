@@ -4,7 +4,7 @@ Tanggal: 2026-12-22
 
 ## Maksud dan Alasan
 
-Melengkapi proyek open source `hanaamoet`: artefak binary dan rilis GitHub
+Melengkapi proyek open source `agfem`: artefak binary dan rilis GitHub
 saat tag `v*` di-push, kerapian CI/README/tes, serta penjaga kemiripan
 (hybrid retrieval) dengan mode `--explain` agar pertanyaan asing yang hanya
 berbagi potongan 3-gram tidak dijawab percaya diri.
@@ -13,8 +13,8 @@ berbagi potongan 3-gram tidak dijawab percaya diri.
 
 - CI: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`,
   `cargo test --locked`, build release, latih + simpan bobot, smoke test,
-  unggah artefak `hanaamoet-linux-x86_64.tar.gz` (berisi binary, bobot,
-  ringkasan latihan) dan artefak bobot `hanaamoet-weights`.
+  unggah artefak `agfem-linux-x86_64.tar.gz` (berisi binary, bobot,
+  ringkasan latihan) dan artefak bobot `agfem-weights`.
 - Workflow rilis `.github/workflows/release.yml`: dipicu push tag `v*`;
   build/latih/smoke test lalu `gh release create` dengan aset tar.gz, bobot,
   dan `train-summary.txt`; judul/catatan rilis berbahasa Inggris (dari

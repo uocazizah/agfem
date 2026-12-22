@@ -56,7 +56,7 @@ fn save_rejects_idf_length_mismatch() {
     }]);
     model.idf.pop();
     let path = std::env::temp_dir().join(format!(
-        "hanaamoet_idf_mismatch_{}.bin",
+        "agfem_idf_mismatch_{}.bin",
         std::process::id()
     ));
     let err = super::save_model(&model, &path).unwrap_err();
@@ -76,23 +76,23 @@ Expected: PASS (mengunci perilaku galat yang sudah ada).
 - `dtolnay/rust-toolchain@stable` dengan `with: components: rustfmt, clippy`.
 - Setelah checkout: `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test --locked`, `cargo build --release --locked`, latih + simpan bobot + smoke test (langkah yang sudah ada), lalu kemas:
   ```
-  mkdir -p dist/hanaamoet-linux-x86_64
-  cp target/release/hanaamoet hanaamoet-weights.bin train-summary.txt dist/hanaamoet-linux-x86_64/
-  tar -czf hanaamoet-linux-x86_64.tar.gz -C dist hanaamoet-linux-x86_64
+  mkdir -p dist/agfem-linux-x86_64
+  cp target/release/agfem agfem-weights.bin train-summary.txt dist/agfem-linux-x86_64/
+  tar -czf agfem-linux-x86_64.tar.gz -C dist agfem-linux-x86_64
   ```
-- Unggah dua artefak: `hanaamoet-weights` (bobot + ringkasan, seperti sekarang) dan `hanaamoet-linux-x86_64` (`hanaamoet-linux-x86_64.tar.gz`).
+- Unggah dua artefak: `agfem-weights` (bobot + ringkasan, seperti sekarang) dan `agfem-linux-x86_64` (`agfem-linux-x86_64.tar.gz`).
 
 `.github/workflows/release.yml`:
 - Trigger: `on: push: tags: ["v*"]`; `permissions: contents: write`.
 - Langkah sama: checkout@v7, toolchain stable, test, build release, latih + simpan bobot, smoke test, kemas tar.gz.
-- Ambil catatan rilis dari `CHANGELOG.md`: ekstrak bagian `## [<versi tanpa v>]` dengan awk ke `release-notes.md`; jika kosong gunakan flag `--generate-notes`; jalankan `gh release create "$GITHUB_REF_NAME" hanaamoet-linux-x86_64.tar.gz hanaamoet-weights.bin train-summary.txt --title "hanaamoet $GITHUB_REF_NAME" ...` dengan `GH_TOKEN: ${{ github.token }}`.
+- Ambil catatan rilis dari `CHANGELOG.md`: ekstrak bagian `## [<versi tanpa v>]` dengan awk ke `release-notes.md`; jika kosong gunakan flag `--generate-notes`; jalankan `gh release create "$GITHUB_REF_NAME" agfem-linux-x86_64.tar.gz agfem-weights.bin train-summary.txt --title "agfem $GITHUB_REF_NAME" ...` dengan `GH_TOKEN: ${{ github.token }}`.
 
 `CHANGELOG.md` (bahasa Inggris, Keep a Changelog): bagian `## [0.1.0] - 2026-12-22` dengan Added/Changed/Fixed yang merangkum: model Q&A Rust murni, basis pengetahuan `question | answer`, CLI satu-kali/interaktif/`--train`/`--help`, `--knowledge`/`--save-weights`/`--load-weights`, format bobot biner, fitur kata + karakter 3-gram TF-IDF, MLP `V → 128 → K` dengan Adam + L2, menggunakan Inggris, lisensi MIT OR Apache-2.0, CI + artefak bobot/binary, serta `--explain` dan penjaga kemiripan (ditulis sebagai bagian rilis 0.1.0).
 
 - [ ] **Step 4: Rapikan README dan format kode**
 
 - README Limitations: ganti klaim bag-of-words menjadi deskripsi fitur kata + 3-gram TF-IDF, waktu debug ~0,9 dtk, dan frasa "known features"; sebutkan penjaga kemiripan dan `--explain` singkat.
-- README bagian CI: jelaskan artefak `hanaamoet-weights` dan `hanaamoet-linux-x86_64`, cara pakai binary hasil unduhan (`tar xzf hanaamoet-linux-x86_64.tar.gz` lalu jalankan `./hanaamoet-linux-x86_64/hanaamoet --load-weights ...`), proses rilis tag (`git tag v0.1.0 && git push origin v0.1.0`), dan tautkan `CHANGELOG.md`.
+- README bagian CI: jelaskan artefak `agfem-weights` dan `agfem-linux-x86_64`, cara pakai binary hasil unduhan (`tar xzf agfem-linux-x86_64.tar.gz` lalu jalankan `./agfem-linux-x86_64/agfem --load-weights ...`), proses rilis tag (`git tag v0.1.0 && git push origin v0.1.0`), dan tautkan `CHANGELOG.md`.
 - Jalankan `cargo fmt`, lalu `cargo fmt --check` dan `cargo clippy --all-targets -- -D warnings`.
 
 - [ ] **Step 5: Commit**
@@ -132,7 +132,7 @@ fn explain_reports_confidence_similarity_and_closest_question() {
     assert!(pred.answer.contains("Rust"));
     assert!(pred.confidence >= 0.5);
     assert!(pred.similarity > 0.25);
-    assert_eq!(pred.closest_question, Some("What is hanaamoet?"));
+    assert_eq!(pred.closest_question, Some("What is agfem?"));
 
     let unknown = model.explain("xyzzy plugh");
     assert!(unknown.used_fallback);
@@ -232,7 +232,7 @@ Tambahkan ke `tests/cli.rs`:
 #[test]
 fn explain_flag_prints_answer_details() {
     let out = bin()
-        .args(["--explain", "What is hanaamoet?"])
+        .args(["--explain", "What is agfem?"])
         .output()
         .unwrap();
     assert!(out.status.success());
@@ -240,12 +240,12 @@ fn explain_flag_prints_answer_details() {
     let lines: Vec<&str> = stdout.lines().collect();
     assert_eq!(
         lines[0],
-        "Hanaamoet is a small question-answering model written in Rust."
+        "Agfem is a small question-answering model written in Rust."
     );
     assert!(lines[1].starts_with("confidence: "));
     assert!(lines[2].starts_with("similarity: "));
     assert!(lines[3].starts_with("closest question: "));
-    assert!(lines[3].contains("What is hanaamoet?"));
+    assert!(lines[3].contains("What is agfem?"));
 
     let out = bin().args(["--explain", "xyzzy plugh"]).output().unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout);
@@ -275,7 +275,7 @@ Expected: FAIL (format masih v2; flag `--explain` belum ada).
 `src/main.rs`:
 - Tambah `explain: bool` ke `Options`; parse `--explain`.
 - Validasi: `--explain` + `--train` → stderr pesan jelas, keluar 2.
-- USAGE tambah baris `hanaamoet --explain "question" ... Explain an answer (confidence, similarity, closest question)`.
+- USAGE tambah baris `agfem --explain "question" ... Explain an answer (confidence, similarity, closest question)`.
 - Mode keluaran pertanyaan dan interaktif: jika `explain`, cetak jawaban lalu `prediction.confidence`/`similarity` dengan `"{:.3}"` dan `closest question: {q}` atau `(none)`.
 
 `README.md`: dokumentasikan `--explain` (contoh keluaran), penjaga kemiripan di How It Works, format bobot v3 menyimpan sampel latih, dan perbarui Limitations.

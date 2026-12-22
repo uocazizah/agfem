@@ -1,5 +1,5 @@
-use hanaamoet::knowledge::{QaPair, embedded};
-use hanaamoet::model::{FALLBACK_ANSWER, QaModel};
+use agfem::knowledge::{QaPair, embedded};
+use agfem::model::{FALLBACK_ANSWER, QaModel};
 
 fn toy_pairs() -> Vec<QaPair> {
     vec![
@@ -42,7 +42,7 @@ fn empty_or_unknown_input_returns_fallback() {
 #[test]
 fn answers_builtin_knowledge_questions() {
     let model = QaModel::train(&embedded());
-    assert!(model.predict("What is hanaamoet?").contains("Rust"));
+    assert!(model.predict("What is agfem?").contains("Rust"));
     assert!(
         model
             .predict("Where is the capital of Indonesia?")
@@ -66,7 +66,7 @@ fn trains_builtin_knowledge_quickly() {
 #[test]
 fn tolerates_typos_and_word_variants() {
     let model = QaModel::train(&embedded());
-    assert!(model.predict("What is hanaamot?").contains("Rust"));
+    assert!(model.predict("What is agfemm?").contains("Rust"));
     assert!(
         model
             .predict("How many province does Indonesia have?")
@@ -83,12 +83,12 @@ fn short_tokens_still_work() {
 #[test]
 fn explain_reports_confidence_similarity_and_closest_question() {
     let model = QaModel::train(&embedded());
-    let pred = model.explain("What is hanaamot?");
+    let pred = model.explain("What is agfemm?");
     assert!(!pred.used_fallback);
     assert!(pred.answer.contains("Rust"));
     assert!(pred.confidence >= 0.5);
     assert!(pred.similarity > 0.25);
-    assert_eq!(pred.closest_question, Some("What is hanaamoet?"));
+    assert_eq!(pred.closest_question, Some("What is agfem?"));
 
     let foreign = model.explain("xyzzy plugh");
     assert!(foreign.used_fallback);

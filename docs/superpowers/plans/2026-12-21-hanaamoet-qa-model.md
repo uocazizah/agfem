@@ -1,19 +1,19 @@
-# Rencana Implementasi Model Tanya-Jawab `hanaamoet`
+# Rencana Implementasi Model Tanya-Jawab `agfem`
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Membangun model tanya-jawab kecil `hanaamoet` (teks masuk → teks keluar) berupa MLP yang dilatih di Rust dari basis pengetahuan tertanam.
+**Goal:** Membangun model tanya-jawab kecil `agfem` (teks masuk → teks keluar) berupa MLP yang dilatih di Rust dari basis pengetahuan tertanam.
 
 **Architecture:** `data/knowledge.txt` (format `pertanyaan | jawaban`) ditanam ke binary lewat `include_str!`. `tokenizer` menormalkan teks menjadi kata isi, `model` membangun kosakata dan melatih MLP `V → 64 (ReLU) → K (softmax)` dengan full-batch SGD + momentum setiap program mulai, lalu `main` menyediakan mode satu-kali, interaktif, `--train`, dan `--help`.
 
 **Tech Stack:** Rust edition 2024, hanya `std`, tanpa crate eksternal.
 
-**Spec:** `docs/superpowers/specs/2026-12-21-hanaamoet-qa-model-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-21-agfem-qa-model-design.md`
 
 ## Global Constraints
 
 - Hanya `std`; jangan menambah dependensi di `Cargo.toml`.
-- Edition 2024, nama package/binary `hanaamoet`.
+- Edition 2024, nama package/binary `agfem`.
 - Semua teks antarmuka dan jawaban berbahasa Indonesia, UTF-8.
 - Tidak ada jaringan, tidak ada file bobot.
 - Jawaban model selalu berasal dari basis pengetahuan atau kalimat fallback persis: `Maaf, saya belum tahu jawaban untuk pertanyaan itu.`
@@ -38,18 +38,18 @@
 
 **Interfaces:**
 - Consumes: tidak ada.
-- Produces: `hanaamoet::tokenizer::tokenize(text: &str) -> Vec<String>`; `hanaamoet::tokenizer::STOPWORDS: &[&str]`.
+- Produces: `agfem::tokenizer::tokenize(text: &str) -> Vec<String>`; `agfem::tokenizer::STOPWORDS: &[&str]`.
 
 - [ ] **Step 1: Write the failing test**
 
 `tests/tokenizer.rs`:
 
 ```rust
-use hanaamoet::tokenizer::tokenize;
+use agfem::tokenizer::tokenize;
 
 #[test]
 fn lowers_and_splits_on_non_alphanumeric() {
-    assert_eq!(tokenize("Apa itu HANAAMOET?!"), vec!["hanaamoet"]);
+    assert_eq!(tokenize("Apa itu AGFEM?!"), vec!["agfem"]);
 }
 
 #[test]
@@ -68,7 +68,7 @@ fn drops_stopwords_and_empty_input() {
 - [ ] **Step 2: Run test to verify it fails**
 
 Run: `cargo test --test tokenizer`
-Expected: FAIL (crate `hanaamoet` has no library target / `tokenize` not found).
+Expected: FAIL (crate `agfem` has no library target / `tokenize` not found).
 
 - [ ] **Step 3: Implement tokenizer**
 
@@ -111,7 +111,7 @@ git commit -m "feat: add Indonesian tokenizer with stopwords"
 - Test: `tests/knowledge.rs`
 
 **Interfaces:**
-- Consumes: `hanaamoet::tokenizer::tokenize` (tidak dipakai langsung di modul ini).
+- Consumes: `agfem::tokenizer::tokenize` (tidak dipakai langsung di modul ini).
 - Produces:
   - `pub struct QaPair { pub question: String, pub answer: String }` (derive `Debug, Clone, PartialEq, Eq`)
   - `pub fn parse(input: &str) -> Result<Vec<QaPair>, String>`
@@ -122,7 +122,7 @@ git commit -m "feat: add Indonesian tokenizer with stopwords"
 `tests/knowledge.rs`:
 
 ```rust
-use hanaamoet::knowledge::{embedded, parse};
+use agfem::knowledge::{embedded, parse};
 
 #[test]
 fn parses_valid_lines_and_skips_comments_and_blanks() {
@@ -151,7 +151,7 @@ fn empty_side_is_an_error() {
 fn embedded_knowledge_parses_and_has_core_entries() {
     let pairs = embedded();
     assert!(pairs.iter().all(|p| !p.question.is_empty() && !p.answer.is_empty()));
-    assert!(pairs.iter().any(|p| p.question == "Apa itu hanaamoet?"));
+    assert!(pairs.iter().any(|p| p.question == "Apa itu agfem?"));
 }
 ```
 
@@ -169,11 +169,11 @@ Expected: FAIL (`knowledge` module not found).
 `data/knowledge.txt` minimal memuat entri berikut (boleh ditambah; jawaban unik untuk tiap baris):
 
 ```
-# Basis pengetahuan hanaamoet
+# Basis pengetahuan agfem
 # Format: pertanyaan | jawaban
-Apa itu hanaamoet? | Hanaamoet adalah model tanya-jawab kecil berbahasa Indonesia yang ditulis di Rust.
-Apa kemampuan hanaamoet? | Saya bisa menjawab pertanyaan seputar hanaamoet dan pengetahuan umum yang ada di basis pengetahuan saya.
-Siapa yang membuat hanaamoet? | Hanaamoet dibuat sebagai proyek Rust kecil untuk belajar membuat model tanya-jawab.
+Apa itu agfem? | Agfem adalah model tanya-jawab kecil berbahasa Indonesia yang ditulis di Rust.
+Apa kemampuan agfem? | Saya bisa menjawab pertanyaan seputar agfem dan pengetahuan umum yang ada di basis pengetahuan saya.
+Siapa yang membuat agfem? | Agfem dibuat sebagai proyek Rust kecil untuk belajar membuat model tanya-jawab.
 Di mana ibu kota Indonesia? | Ibu kota Indonesia adalah Jakarta.
 Berapa jumlah provinsi di Indonesia? | Indonesia memiliki 38 provinsi.
 Apa ibukota Jepang? | Ibu kota Jepang adalah Tokyo.
@@ -204,7 +204,7 @@ git commit -m "feat: add embedded QA knowledge base parser"
 - Test: `tests/model.rs`
 
 **Interfaces:**
-- Consumes: `hanaamoet::knowledge::{QaPair, embedded}`, `hanaamoet::tokenizer::tokenize`.
+- Consumes: `agfem::knowledge::{QaPair, embedded}`, `agfem::tokenizer::tokenize`.
 - Produces:
   - `pub const CONFIDENCE_THRESHOLD: f32 = 0.5;`
   - `pub const FALLBACK_ANSWER: &str = "Maaf, saya belum tahu jawaban untuk pertanyaan itu.";`
@@ -222,8 +222,8 @@ git commit -m "feat: add embedded QA knowledge base parser"
 `tests/model.rs`:
 
 ```rust
-use hanaamoet::knowledge::{embedded, QaPair};
-use hanaamoet::model::{QaModel, FALLBACK_ANSWER};
+use agfem::knowledge::{embedded, QaPair};
+use agfem::model::{QaModel, FALLBACK_ANSWER};
 
 fn toy_pairs() -> Vec<QaPair> {
     vec![
@@ -257,7 +257,7 @@ fn empty_or_unknown_input_returns_fallback() {
 #[test]
 fn answers_builtin_knowledge_questions() {
     let model = QaModel::train(&embedded());
-    assert!(model.predict("Apa itu hanaamoet?").contains("Rust"));
+    assert!(model.predict("Apa itu agfem?").contains("Rust"));
     assert!(model.predict("Ibu kota Indonesia di mana?").contains("Jakarta"));
 }
 ```
@@ -304,8 +304,8 @@ git commit -m "feat: add tiny MLP QA model trained in pure Rust"
 - Test: `tests/cli.rs`
 
 **Interfaces:**
-- Consumes: `hanaamoet::knowledge::embedded`, `hanaamoet::model::QaModel`.
-- Produces: binary `hanaamoet`; `--help`/`-h`, `--train`, serta pertanyaan satu-kali (argumen setelahnya digabung spasi).
+- Consumes: `agfem::knowledge::embedded`, `agfem::model::QaModel`.
+- Produces: binary `agfem`; `--help`/`-h`, `--train`, serta pertanyaan satu-kali (argumen setelahnya digabung spasi).
 
 - [ ] **Step 1: Write the failing test**
 
@@ -315,22 +315,22 @@ git commit -m "feat: add tiny MLP QA model trained in pure Rust"
 use std::process::Command;
 
 fn bin() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_hanaamoet"))
+    Command::new(env!("CARGO_BIN_EXE_agfem"))
 }
 
 #[test]
 fn answers_known_question_and_paraphrase() {
-    let out = bin().arg("Apa itu hanaamoet?").output().unwrap();
+    let out = bin().arg("Apa itu agfem?").output().unwrap();
     assert!(out.status.success());
     assert_eq!(
         String::from_utf8_lossy(&out.stdout).trim(),
-        "Hanaamoet adalah model tanya-jawab kecil berbahasa Indonesia yang ditulis di Rust."
+        "Agfem adalah model tanya-jawab kecil berbahasa Indonesia yang ditulis di Rust."
     );
 
-    let out = bin().arg("  apa   ITU hanaamoet ? ").output().unwrap();
+    let out = bin().arg("  apa   ITU agfem ? ").output().unwrap();
     assert_eq!(
         String::from_utf8_lossy(&out.stdout).trim(),
-        "Hanaamoet adalah model tanya-jawab kecil berbahasa Indonesia yang ditulis di Rust."
+        "Agfem adalah model tanya-jawab kecil berbahasa Indonesia yang ditulis di Rust."
     );
 
     let out = bin().arg("Ibu kota Indonesia di mana?").output().unwrap();
@@ -342,7 +342,7 @@ fn answers_known_question_and_paraphrase() {
 
 #[test]
 fn unquoted_words_are_joined_as_question() {
-    let out = bin().args(["apa", "itu", "hanaamoet"]).output().unwrap();
+    let out = bin().args(["apa", "itu", "agfem"]).output().unwrap();
     assert!(String::from_utf8_lossy(&out.stdout).contains("Rust"));
 }
 
@@ -387,7 +387,7 @@ Expected: FAIL (binary masih mencetak `Hello, world!`).
 `src/main.rs`: ganti isi. Alur argumen:
 
 - Tanpa argumen → mode interaktif (Task 5; untuk sementara boleh selesai dengan pesan, tetapi jangan gagal kompilasi).
-- Argumen pertama `-h`/`--help` (harus satu-satunya argumen; jika ada argumen lain → galat 2) → cetak pemakaian ke stdout, keluar 0. Teks pemakaian memuat baris `Pemakaian:` dan keempat bentuk (`hanaamoet "pertanyaan"`, `hanaamoet`, `--train`, `--help`).
+- Argumen pertama `-h`/`--help` (harus satu-satunya argumen; jika ada argumen lain → galat 2) → cetak pemakaian ke stdout, keluar 0. Teks pemakaian memuat baris `Pemakaian:` dan keempat bentuk (`agfem "pertanyaan"`, `agfem`, `--train`, `--help`).
 - Argumen pertama `--train` (harus satu-satunya argumen) → latih dari `embedded()` lalu cetak:
   ```
   Sampel: {n}
@@ -404,7 +404,7 @@ Expected: FAIL (binary masih mencetak `Hello, world!`).
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `cargo test --test cli`
-Expected: 5 tests PASS (uji `unquoted_words_are_joined_as_question` lulus karena token pertanyaan sama dengan `Apa itu hanaamoet?`).
+Expected: 5 tests PASS (uji `unquoted_words_are_joined_as_question` lulus karena token pertanyaan sama dengan `Apa itu agfem?`).
 
 - [ ] **Step 5: Commit**
 
@@ -422,7 +422,7 @@ git commit -m "feat: add one-shot CLI, --train and --help"
 - Modify: `tests/cli.rs`
 
 **Interfaces:**
-- Consumes: `QaModel::train`, `QaModel::predict`, `hanaamoet::knowledge::embedded`.
+- Consumes: `QaModel::train`, `QaModel::predict`, `agfem::knowledge::embedded`.
 - Produces: perilaku mode interaktif (tanpa argumen).
 
 - [ ] **Step 1: Write the failing test**
@@ -445,7 +445,7 @@ fn interactive_mode_answers_skips_blank_and_exits() {
         .stdin
         .take()
         .unwrap()
-        .write_all(b"Apa itu hanaamoet?\n\nquit\n")
+        .write_all(b"Apa itu agfem?\n\nquit\n")
         .unwrap();
     let out = child.wait_with_output().unwrap();
     assert!(out.status.success());

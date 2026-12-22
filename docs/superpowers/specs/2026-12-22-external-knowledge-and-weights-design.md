@@ -4,7 +4,7 @@ Tanggal: 2026-12-22
 
 ## Maksud dan Alasan
 
-Pengguna `hanaamoet` (open source) perlu menambah pengetahuan tanpa build ulang
+Pengguna `agfem` (open source) perlu menambah pengetahuan tanpa build ulang
 dan menjalankan model tanpa melatih ulang setiap mulai. Pendekatan yang dipilih
 (disetujui pemilik proyek): format bobot biner buatan sendiri, tanpa dependensi,
 plus flag CLI baru.
@@ -28,7 +28,7 @@ plus flag CLI baru.
 ## Batasan
 
 - Rust edition 2024, hanya `std`.
-- Format bobot: biner little-endian, magic `HANAAMOET` + versi `u32 = 1`.
+- Format bobot: biner little-endian, magic `AGFEM` + versi `u32 = 1`.
   Isi: jumlah & daftar kosakata, jumlah & daftar jawaban, ukuran hidden,
   `w1`, `b1`, `w2`, `b2` (f32), `train_loss`, `train_accuracy` (f32).
 - Validasi saat muat: magic, versi, panjang data, ukuran matriks konsisten
@@ -37,14 +37,14 @@ plus flag CLI baru.
 
 ## Semantik CLI
 
-- `hanaamoet --knowledge data.txt "pertanyaan"` — jawab dengan pengetahuan
+- `agfem --knowledge data.txt "pertanyaan"` — jawab dengan pengetahuan
   eksternal.
-- `hanaamoet --train --knowledge data.txt` — ringkasan pelatihan untuk file itu.
-- `hanaamoet --save-weights model.bin` — latih dari pengetahuan bawaan/eksternal,
+- `agfem --train --knowledge data.txt` — ringkasan pelatihan untuk file itu.
+- `agfem --save-weights model.bin` — latih dari pengetahuan bawaan/eksternal,
   simpan, cetak `Saved weights to <path>`, keluar 0.
-- `hanaamoet --train --save-weights model.bin` — ringkasan pelatihan lalu simpan
+- `agfem --train --save-weights model.bin` — ringkasan pelatihan lalu simpan
   (tanpa pesan tambahan).
-- `hanaamoet --load-weights model.bin "pertanyaan"` dan mode interaktif tanpa
+- `agfem --load-weights model.bin "pertanyaan"` dan mode interaktif tanpa
   pertanyaan — muat model, langsung jawab.
 - `--save-weights` bersama `--load-weights`: muat lalu simpan ulang (salinan).
 - `--load-weights` + `--knowledge` → galat, kode keluar 2.

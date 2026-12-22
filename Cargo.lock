@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "hanaamoet"
+name = "agfem"
 version = "0.1.0"
