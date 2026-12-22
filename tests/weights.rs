@@ -88,3 +88,12 @@ fn load_rejects_truncated_and_trailing_data() {
     std::fs::remove_file(&short).ok();
     std::fs::remove_file(&long).ok();
 }
+
+#[test]
+fn save_rejects_empty_model() {
+    let model = QaModel::train(&[]);
+    let path = temp_path("empty_model.bin");
+    let err = save_model(&model, &path).unwrap_err();
+    assert!(err.contains("empty model"), "error: {err}");
+    assert!(!path.exists());
+}

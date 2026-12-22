@@ -149,7 +149,7 @@ files are rejected with a clear error.
 ```
 Cargo.toml            # package hanaamoet, edition 2024, no dependencies
 data/knowledge.txt    # embedded question/answer knowledge base
-src/lib.rs            # library modules: tokenizer, knowledge, model
+src/lib.rs            # library modules: tokenizer, knowledge, model, weights
 src/tokenizer.rs      # normalization, tokenization, stopwords
 src/knowledge.rs      # knowledge file parser
 src/model.rs          # tiny MLP training and prediction

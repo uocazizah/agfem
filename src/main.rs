@@ -51,6 +51,10 @@ fn main() -> ExitCode {
                     eprintln!("Option {arg} requires a path");
                     return ExitCode::from(2);
                 };
+                if value.starts_with('-') {
+                    eprintln!("Option {arg} requires a path");
+                    return ExitCode::from(2);
+                }
                 *slot = Some(PathBuf::from(value));
                 i += 1;
             }
@@ -115,11 +119,11 @@ fn main() -> ExitCode {
         (model, Some(count))
     };
 
-    if let Some(path) = &opts.save_weights {
-        if let Err(err) = save_model(&model, path) {
-            eprintln!("{err}");
-            return ExitCode::from(1);
-        }
+    if let Some(path) = &opts.save_weights
+        && let Err(err) = save_model(&model, path)
+    {
+        eprintln!("{err}");
+        return ExitCode::from(1);
     }
 
     if !opts.question.is_empty() {

@@ -218,3 +218,82 @@ fn load_weights_huge_count_does_not_abort() {
     );
     std::fs::remove_file(&path).ok();
 }
+
+#[test]
+fn flag_value_starting_with_dash_is_usage_error() {
+    for args in [
+        vec!["--knowledge", "--train"],
+        vec!["--save-weights", "--load-weights", "x"],
+    ] {
+        let out = bin().args(&args).output().unwrap();
+        assert_eq!(out.status.code(), Some(2), "args: {args:?}");
+        assert!(!out.stderr.is_empty());
+    }
+}
+
+#[test]
+fn saved_weights_work_without_knowledge_file() {
+    let knowledge = temp_path("self_contained_knowledge.txt");
+    let weights = temp_path("self_contained.bin");
+    std::fs::write(&knowledge, "What is rust? | Rust is great.\nFoo | Bar\n").unwrap();
+    let out = bin()
+        .args([
+            "--knowledge",
+            knowledge.to_str().unwrap(),
+            "--save-weights",
+            weights.to_str().unwrap(),
+            "What is rust?",
+        ])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "Rust is great.");
+    std::fs::remove_file(&knowledge).ok();
+    assert!(!knowledge.exists());
+
+    let out = bin()
+        .args(["--load-weights", weights.to_str().unwrap(), "What is rust?"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "Rust is great.");
+    std::fs::remove_file(&weights).ok();
+}
+
+#[test]
+fn load_then_save_weights_copies_model() {
+    let first = temp_path("first.bin");
+    let second = temp_path("second.bin");
+    let out = bin()
+        .args(["--save-weights", first.to_str().unwrap()])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let out = bin()
+        .args([
+            "--load-weights",
+            first.to_str().unwrap(),
+            "--save-weights",
+            second.to_str().unwrap(),
+        ])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(String::from_utf8_lossy(&out.stdout).contains("Saved weights to"));
+    assert!(second.exists());
+
+    let out = bin()
+        .args(["--load-weights", second.to_str().unwrap(), "What is hanaamoet?"])
+        .output()
+        .unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout).trim(),
+        "Hanaamoet is a small question-answering model written in Rust."
+    );
+    std::fs::remove_file(&first).ok();
+    std::fs::remove_file(&second).ok();
+}

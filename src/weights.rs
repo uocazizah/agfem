@@ -13,18 +13,21 @@ fn invalid(reason: impl AsRef<str>) -> String {
 }
 
 pub fn save_model(model: &QaModel, path: &Path) -> Result<(), String> {
+    if model.vocab.is_empty() || model.answers.is_empty() || model.b1.is_empty() {
+        return Err(format!("cannot save empty model to {}", path.display()));
+    }
     let mut buf = Vec::new();
     buf.extend_from_slice(MAGIC);
     push_u32(&mut buf, VERSION);
-    push_u32(&mut buf, model.vocab.len() as u32);
+    push_u32(&mut buf, to_u32(model.vocab.len(), "vocabulary size")?);
     for word in &model.vocab {
-        push_str(&mut buf, word);
+        push_str(&mut buf, word)?;
     }
-    push_u32(&mut buf, model.answers.len() as u32);
+    push_u32(&mut buf, to_u32(model.answers.len(), "answer count")?);
     for answer in &model.answers {
-        push_str(&mut buf, answer);
+        push_str(&mut buf, answer)?;
     }
-    push_u32(&mut buf, model.b1.len() as u32);
+    push_u32(&mut buf, to_u32(model.b1.len(), "hidden size")?);
     push_floats(&mut buf, &model.w1);
     push_floats(&mut buf, &model.b1);
     push_floats(&mut buf, &model.w2);
@@ -177,6 +180,10 @@ impl<'a> Reader<'a> {
     }
 }
 
+fn to_u32(value: usize, what: &str) -> Result<u32, String> {
+    u32::try_from(value).map_err(|_| format!("cannot save weights: {what} exceeds u32 limit"))
+}
+
 fn push_u32(buf: &mut Vec<u8>, value: u32) {
     buf.extend_from_slice(&value.to_le_bytes());
 }
@@ -185,13 +192,26 @@ fn push_f32(buf: &mut Vec<u8>, value: f32) {
     buf.extend_from_slice(&value.to_le_bytes());
 }
 
-fn push_str(buf: &mut Vec<u8>, value: &str) {
-    push_u32(buf, value.len() as u32);
+fn push_str(buf: &mut Vec<u8>, value: &str) -> Result<(), String> {
+    push_u32(buf, to_u32(value.len(), "string length")?);
     buf.extend_from_slice(value.as_bytes());
+    Ok(())
 }
 
 fn push_floats(buf: &mut Vec<u8>, values: &[f32]) {
     for value in values {
         push_f32(buf, *value);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::to_u32;
+
+    #[test]
+    fn to_u32_rejects_overflow() {
+        assert_eq!(to_u32(42, "value").unwrap(), 42);
+        let err = to_u32(usize::MAX, "value").unwrap_err();
+        assert!(err.contains("exceeds u32 limit"), "error: {err}");
     }
 }
