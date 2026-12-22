@@ -22,6 +22,14 @@ jobs:
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Check formatting
+        run: cargo fmt --check
+
+      - name: Lint
+        run: cargo clippy --all-targets -- -D warnings
 
       - name: Run tests
         run: cargo test --locked
@@ -40,6 +48,12 @@ jobs:
           echo "$answer"
           echo "$answer" | grep -q "Rust"
 
+      - name: Package binary artifact
+        run: |
+          mkdir -p dist/hanaamoet-linux-x86_64
+          cp target/release/hanaamoet hanaamoet-weights.bin train-summary.txt dist/hanaamoet-linux-x86_64/
+          tar -czf hanaamoet-linux-x86_64.tar.gz -C dist hanaamoet-linux-x86_64
+
       - name: Upload weights artifact
         uses: actions/upload-artifact@v7
         with:
@@ -47,5 +61,13 @@ jobs:
           path: |
             hanaamoet-weights.bin
             train-summary.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload binary artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: hanaamoet-linux-x86_64
+          path: hanaamoet-linux-x86_64.tar.gz
           if-no-files-found: error
           retention-days: 30

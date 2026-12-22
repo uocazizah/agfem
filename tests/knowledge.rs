@@ -31,11 +31,7 @@ fn embedded_knowledge_parses_and_has_core_entries() {
             .iter()
             .all(|p| !p.question.is_empty() && !p.answer.is_empty())
     );
-    assert!(
-        pairs
-            .iter()
-            .any(|p| p.question == "What is hanaamoet?")
-    );
+    assert!(pairs.iter().any(|p| p.question == "What is hanaamoet?"));
 }
 
 #[test]
@@ -51,7 +47,9 @@ fn embedded_knowledge_covers_spec_content() {
         .find(|p| p.question.to_lowercase().contains("limitation"))
         .expect("a limitations entry must exist");
     assert!(
-        !limits.answer.starts_with("Hanaamoet is a small question-answering model"),
+        !limits
+            .answer
+            .starts_with("Hanaamoet is a small question-answering model"),
         "limitations answer: {}",
         limits.answer
     );

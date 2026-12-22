@@ -40,6 +40,5 @@ pub fn load(path: &Path) -> Result<Vec<QaPair>, String> {
 }
 
 pub fn embedded() -> Vec<QaPair> {
-    parse(include_str!("../data/knowledge.txt"))
-        .expect("built-in data/knowledge.txt is invalid")
+    parse(include_str!("../data/knowledge.txt")).expect("built-in data/knowledge.txt is invalid")
 }

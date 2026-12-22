@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run tests
+        run: cargo test --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Train model and save weights
+        run: |
+          ./target/release/hanaamoet --train --save-weights hanaamoet-weights.bin | tee train-summary.txt
+          test -s hanaamoet-weights.bin
+
+      - name: Smoke test saved weights
+        run: |
+          answer=$(./target/release/hanaamoet --load-weights hanaamoet-weights.bin "What is hanaamoet?")
+          echo "$answer"
+          echo "$answer" | grep -q "Rust"
+
+      - name: Package binary artifact
+        run: |
+          mkdir -p dist/hanaamoet-linux-x86_64
+          cp target/release/hanaamoet hanaamoet-weights.bin train-summary.txt dist/hanaamoet-linux-x86_64/
+          tar -czf hanaamoet-linux-x86_64.tar.gz -C dist hanaamoet-linux-x86_64
+
+      - name: Extract release notes from CHANGELOG
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v ver="$version" '
+            $0 ~ "^## \\[" ver "\\]" { found=1; next }
+            found && /^## \[/ { exit }
+            found { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ -s release-notes.md ]; then
+            echo "Using CHANGELOG.md section for $version"
+          else
+            rm -f release-notes.md
+            echo "No CHANGELOG.md section for $version; falling back to generated notes"
+          fi
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -s release-notes.md ]; then
+            gh release create "$GITHUB_REF_NAME" \
+              hanaamoet-linux-x86_64.tar.gz hanaamoet-weights.bin train-summary.txt \
+              --title "hanaamoet $GITHUB_REF_NAME" \
+              --notes-file release-notes.md
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              hanaamoet-linux-x86_64.tar.gz hanaamoet-weights.bin train-summary.txt \
+              --title "hanaamoet $GITHUB_REF_NAME" \
+              --generate-notes
+          fi

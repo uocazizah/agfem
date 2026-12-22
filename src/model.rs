@@ -186,13 +186,7 @@ impl QaModel {
             let mut total_loss = 0.0f32;
 
             for (active, &target) in inputs.iter().zip(&targets) {
-                model.forward_probs(
-                    active,
-                    &mut z1,
-                    &mut hidden,
-                    &mut active_hidden,
-                    &mut probs,
-                );
+                model.forward_probs(active, &mut z1, &mut hidden, &mut active_hidden, &mut probs);
                 total_loss += -(probs[target].max(1e-9)).ln();
 
                 dh.fill(0.0);
@@ -267,13 +261,7 @@ impl QaModel {
 
         let mut correct = 0;
         for (active, &target) in inputs.iter().zip(&targets) {
-            model.forward_probs(
-                active,
-                &mut z1,
-                &mut hidden,
-                &mut active_hidden,
-                &mut probs,
-            );
+            model.forward_probs(active, &mut z1, &mut hidden, &mut active_hidden, &mut probs);
             if argmax(&probs) == target {
                 correct += 1;
             }

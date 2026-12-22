@@ -46,8 +46,7 @@ pub fn save_model(model: &QaModel, path: &Path) -> Result<(), String> {
 }
 
 pub fn load_model(path: &Path) -> Result<QaModel, String> {
-    let bytes =
-        fs::read(path).map_err(|err| format!("cannot read {}: {err}", path.display()))?;
+    let bytes = fs::read(path).map_err(|err| format!("cannot read {}: {err}", path.display()))?;
     let mut reader = Reader::new(&bytes);
 
     if reader.take(MAGIC.len())? != MAGIC {
@@ -222,5 +221,19 @@ mod tests {
         assert_eq!(to_u32(42, "value").unwrap(), 42);
         let err = to_u32(usize::MAX, "value").unwrap_err();
         assert!(err.contains("exceeds u32 limit"), "error: {err}");
+    }
+
+    #[test]
+    fn save_rejects_idf_length_mismatch() {
+        let mut model = crate::model::QaModel::train(&[crate::knowledge::QaPair {
+            question: "crimson apple".into(),
+            answer: "apple fruit".into(),
+        }]);
+        model.idf.pop();
+        let path =
+            std::env::temp_dir().join(format!("hanaamoet_idf_mismatch_{}.bin", std::process::id()));
+        let err = super::save_model(&model, &path).unwrap_err();
+        assert!(err.contains("idf length mismatch"), "error: {err}");
+        assert!(!path.exists());
     }
 }

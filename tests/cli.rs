@@ -20,7 +20,10 @@ fn answers_known_question_and_paraphrase() {
         "Hanaamoet is a small question-answering model written in Rust."
     );
 
-    let out = bin().arg("Where is the capital of Indonesia?").output().unwrap();
+    let out = bin()
+        .arg("Where is the capital of Indonesia?")
+        .output()
+        .unwrap();
     assert_eq!(
         String::from_utf8_lossy(&out.stdout).trim(),
         "The capital of Indonesia is Jakarta."
@@ -105,7 +108,10 @@ fn knowledge_flag_uses_external_file() {
         .output()
         .unwrap();
     assert!(out.status.success());
-    assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "Rust is great.");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout).trim(),
+        "Rust is great."
+    );
 
     let out = bin()
         .args(["--knowledge", path.to_str().unwrap(), "What is hanaamoet?"])
@@ -140,7 +146,11 @@ fn save_and_load_weights() {
     assert!(path.exists());
 
     let out = bin()
-        .args(["--load-weights", path.to_str().unwrap(), "What is hanaamoet?"])
+        .args([
+            "--load-weights",
+            path.to_str().unwrap(),
+            "What is hanaamoet?",
+        ])
         .output()
         .unwrap();
     assert!(out.status.success());
@@ -184,7 +194,12 @@ fn cli_flag_errors() {
     assert_eq!(out.status.code(), Some(2));
 
     let out = bin()
-        .args(["--load-weights", missing.to_str().unwrap(), "--knowledge", "x.txt"])
+        .args([
+            "--load-weights",
+            missing.to_str().unwrap(),
+            "--knowledge",
+            "x.txt",
+        ])
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(2));
@@ -247,7 +262,10 @@ fn saved_weights_work_without_knowledge_file() {
         .output()
         .unwrap();
     assert!(out.status.success());
-    assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "Rust is great.");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout).trim(),
+        "Rust is great."
+    );
     std::fs::remove_file(&knowledge).ok();
     assert!(!knowledge.exists());
 
@@ -256,7 +274,10 @@ fn saved_weights_work_without_knowledge_file() {
         .output()
         .unwrap();
     assert!(out.status.success());
-    assert_eq!(String::from_utf8_lossy(&out.stdout).trim(), "Rust is great.");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout).trim(),
+        "Rust is great."
+    );
     std::fs::remove_file(&weights).ok();
 }
 
@@ -287,7 +308,11 @@ fn load_then_save_weights_copies_model() {
     assert!(second.exists());
 
     let out = bin()
-        .args(["--load-weights", second.to_str().unwrap(), "What is hanaamoet?"])
+        .args([
+            "--load-weights",
+            second.to_str().unwrap(),
+            "What is hanaamoet?",
+        ])
         .output()
         .unwrap();
     assert_eq!(

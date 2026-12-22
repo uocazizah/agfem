@@ -18,8 +18,9 @@ and no third-party crates.
   reproducible.
 - **External knowledge and weights**: load a QA file at runtime and save/load
   the trained model as a compact binary file.
-- **Graceful fallback**: if no known words are recognized or confidence is
-  below 0.5, the model says it does not know instead of guessing blindly.
+- **Graceful fallback**: if no known features are recognized, confidence is
+  below 0.5, or similarity to the closest training question is below 0.25, the
+  model says it does not know instead of guessing blindly.
 - **Simple CLI**: one-shot question, interactive mode, training summary, help.
 
 ## Requirements
@@ -178,38 +179,62 @@ cargo test
 The suite covers tokenization, knowledge parsing, model training accuracy and
 speed, fallback behavior, and all CLI modes.
 
-## CI and Weight Artifacts
+## CI, Artifacts, and Releases
 
 Every push and pull request runs `.github/workflows/ci.yml` on GitHub Actions.
 The workflow:
 
-1. runs `cargo test --locked`,
-2. builds the release binary,
-3. trains the model and saves `hanaamoet-weights.bin`,
-4. smoke-tests the saved weights, and
-5. uploads the weights file and `train-summary.txt` as the
-   `hanaamoet-weights` artifact (kept for 30 days).
+1. checks formatting (`cargo fmt --check`) and lints
+   (`cargo clippy --all-targets -- -D warnings`),
+2. runs `cargo test --locked`,
+3. builds the release binary,
+4. trains the model and saves `hanaamoet-weights.bin`,
+5. smoke-tests the saved weights, and
+6. uploads two artifacts (kept for 30 days):
+   - `hanaamoet-weights`: `hanaamoet-weights.bin` and `train-summary.txt`,
+   - `hanaamoet-linux-x86_64`: `hanaamoet-linux-x86_64.tar.gz` containing the
+     release binary, weights, and training summary.
 
-Download the artifact from the **Actions** tab of the repository (select a run,
-then **Artifacts**), unzip it, and use the weights locally without rebuilding
-or retraining:
+Download artifacts from the **Actions** tab of the repository (select a run,
+then **Artifacts**). To use the weights with a local build:
 
 ```bash
+unzip hanaamoet-weights.zip
 cargo run --release -- --load-weights hanaamoet-weights.bin "What is hanaamoet?"
 cargo run --release -- --load-weights hanaamoet-weights.bin
+```
+
+Or use the binary bundle without building anything:
+
+```bash
+tar xzf hanaamoet-linux-x86_64.tar.gz
+./hanaamoet-linux-x86_64/hanaamoet --load-weights hanaamoet-linux-x86_64/hanaamoet-weights.bin "What is hanaamoet?"
+```
+
+Pushing a tag matching `v*` also triggers `.github/workflows/release.yml`,
+which rebuilds everything and publishes a GitHub Release with the binary
+tarball, weights file, and training summary as assets. Release titles and notes
+are in English, taken from [CHANGELOG.md](CHANGELOG.md) when a matching version
+section exists:
+
+```bash
+git tag v0.1.0
+git push origin v0.1.0
 ```
 
 ## Limitations
 
 - It only knows what is in its knowledge base; it cannot learn new facts at
   runtime and does not call any external AI service.
-- It uses a bag-of-words model, so it ignores word order and does not stem or
-  lemmatize words. New paraphrases should be added to `data/knowledge.txt`.
-- Out-of-domain questions that share content words with a known question may
-  still receive that question's answer; add a more specific entry or rephrase
-  the knowledge base if this matters.
+- It uses a word + character 3-gram TF-IDF bag-of-features model, so it ignores
+  word order and does not stem or lemmatize words. New paraphrases should be
+  added to `data/knowledge.txt`.
+- Out-of-domain questions that share content words or character n-grams with a
+  known question may still receive that question's answer; a cosine-similarity
+  guard (threshold 0.25) sends low-similarity inputs to the fallback, and
+  `--explain` shows confidence, similarity, and the closest training question.
 - The model is retrained from scratch on every start. This is fast for the
-  bundled knowledge base (well under a second in release mode, around 0.4 s in
+  bundled knowledge base (well under a second in release mode, around 0.9 s in
   a debug build).
 
 ## License

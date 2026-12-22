@@ -1,4 +1,4 @@
-use hanaamoet::knowledge::{embedded, QaPair};
+use hanaamoet::knowledge::{QaPair, embedded};
 use hanaamoet::model::{FALLBACK_ANSWER, QaModel};
 
 fn toy_pairs() -> Vec<QaPair> {
@@ -43,7 +43,11 @@ fn empty_or_unknown_input_returns_fallback() {
 fn answers_builtin_knowledge_questions() {
     let model = QaModel::train(&embedded());
     assert!(model.predict("What is hanaamoet?").contains("Rust"));
-    assert!(model.predict("Where is the capital of Indonesia?").contains("Jakarta"));
+    assert!(
+        model
+            .predict("Where is the capital of Indonesia?")
+            .contains("Jakarta")
+    );
 }
 
 #[test]
@@ -63,7 +67,11 @@ fn trains_builtin_knowledge_quickly() {
 fn tolerates_typos_and_word_variants() {
     let model = QaModel::train(&embedded());
     assert!(model.predict("What is hanaamot?").contains("Rust"));
-    assert!(model.predict("How many province does Indonesia have?").contains("38"));
+    assert!(
+        model
+            .predict("How many province does Indonesia have?")
+            .contains("38")
+    );
 }
 
 #[test]
