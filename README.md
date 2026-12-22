@@ -171,6 +171,27 @@ cargo test
 The suite covers tokenization, knowledge parsing, model training accuracy and
 speed, fallback behavior, and all CLI modes.
 
+## CI and Weight Artifacts
+
+Every push and pull request runs `.github/workflows/ci.yml` on GitHub Actions.
+The workflow:
+
+1. runs `cargo test --locked`,
+2. builds the release binary,
+3. trains the model and saves `hanaamoet-weights.bin`,
+4. smoke-tests the saved weights, and
+5. uploads the weights file and `train-summary.txt` as the
+   `hanaamoet-weights` artifact (kept for 30 days).
+
+Download the artifact from the **Actions** tab of the repository (select a run,
+then **Artifacts**), unzip it, and use the weights locally without rebuilding
+or retraining:
+
+```bash
+cargo run --release -- --load-weights hanaamoet-weights.bin "What is hanaamoet?"
+cargo run --release -- --load-weights hanaamoet-weights.bin
+```
+
 ## Limitations
 
 - It only knows what is in its knowledge base; it cannot learn new facts at

@@ -1,0 +1,51 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test-build-train:
+    name: Test, build, and train model
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run tests
+        run: cargo test --locked
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Train model and save weights
+        run: |
+          ./target/release/hanaamoet --train --save-weights hanaamoet-weights.bin | tee train-summary.txt
+          test -s hanaamoet-weights.bin
+
+      - name: Smoke test saved weights
+        run: |
+          answer=$(./target/release/hanaamoet --load-weights hanaamoet-weights.bin "What is hanaamoet?")
+          echo "$answer"
+          echo "$answer" | grep -q "Rust"
+
+      - name: Upload weights artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: hanaamoet-weights
+          path: |
+            hanaamoet-weights.bin
+            train-summary.txt
+          if-no-files-found: error
+          retention-days: 30
