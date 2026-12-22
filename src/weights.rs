@@ -49,6 +49,7 @@ pub fn load_model(path: &Path) -> Result<QaModel, String> {
     }
 
     let vocab_count = reader.count()?;
+    reader.ensure_entries(vocab_count)?;
     let mut vocab = Vec::with_capacity(vocab_count);
     let mut vocab_index = HashMap::with_capacity(vocab_count);
     for _ in 0..vocab_count {
@@ -60,6 +61,7 @@ pub fn load_model(path: &Path) -> Result<QaModel, String> {
     }
 
     let answer_count = reader.count()?;
+    reader.ensure_entries(answer_count)?;
     let mut answers = Vec::with_capacity(answer_count);
     for _ in 0..answer_count {
         answers.push(reader.string()?);
@@ -140,6 +142,16 @@ impl<'a> Reader<'a> {
             return Err(invalid(format!("entry count {n} exceeds limit")));
         }
         Ok(n as usize)
+    }
+
+    fn ensure_entries(&self, count: usize) -> Result<(), String> {
+        let needed = count
+            .checked_mul(4)
+            .ok_or_else(|| invalid("unexpected end of file"))?;
+        if self.remaining() < needed {
+            return Err(invalid("unexpected end of file"));
+        }
+        Ok(())
     }
 
     fn string(&mut self) -> Result<String, String> {

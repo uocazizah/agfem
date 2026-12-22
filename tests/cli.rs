@@ -189,3 +189,32 @@ fn cli_flag_errors() {
         .unwrap();
     assert_eq!(out.status.code(), Some(2));
 }
+
+#[cfg(unix)]
+#[test]
+fn load_weights_huge_count_does_not_abort() {
+    let path = temp_path("huge_count.bin");
+    let mut bytes = Vec::new();
+    bytes.extend_from_slice(b"HANAAMOET");
+    bytes.extend_from_slice(&1u32.to_le_bytes());
+    bytes.extend_from_slice(&1_000_000u32.to_le_bytes());
+    std::fs::write(&path, &bytes).unwrap();
+    let cmd = format!(
+        "ulimit -v 49152; exec '{}' --load-weights '{}' hello",
+        env!("CARGO_BIN_EXE_hanaamoet"),
+        path.display()
+    );
+    let out = Command::new("sh").arg("-c").arg(cmd).output().unwrap();
+    assert_eq!(
+        out.status.code(),
+        Some(1),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&out.stderr).contains("invalid weights file"),
+        "stderr: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    std::fs::remove_file(&path).ok();
+}
