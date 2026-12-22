@@ -35,16 +35,17 @@ impl Rng {
     }
 }
 
+#[derive(Debug)]
 pub struct QaModel {
-    vocab: Vec<String>,
-    vocab_index: HashMap<String, usize>,
-    answers: Vec<String>,
-    w1: Vec<f32>,
-    b1: Vec<f32>,
-    w2: Vec<f32>,
-    b2: Vec<f32>,
-    train_loss: f32,
-    train_accuracy: f32,
+    pub(crate) vocab: Vec<String>,
+    pub(crate) vocab_index: HashMap<String, usize>,
+    pub(crate) answers: Vec<String>,
+    pub(crate) w1: Vec<f32>,
+    pub(crate) b1: Vec<f32>,
+    pub(crate) w2: Vec<f32>,
+    pub(crate) b2: Vec<f32>,
+    pub(crate) train_loss: f32,
+    pub(crate) train_accuracy: f32,
 }
 
 impl QaModel {

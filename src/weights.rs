@@ -1,0 +1,185 @@
+use std::collections::HashMap;
+use std::fs;
+use std::path::Path;
+
+use crate::model::QaModel;
+
+const MAGIC: &[u8; 9] = b"HANAAMOET";
+const VERSION: u32 = 1;
+const MAX_ENTRIES: u32 = 1_000_000;
+
+fn invalid(reason: impl AsRef<str>) -> String {
+    format!("invalid weights file: {}", reason.as_ref())
+}
+
+pub fn save_model(model: &QaModel, path: &Path) -> Result<(), String> {
+    let mut buf = Vec::new();
+    buf.extend_from_slice(MAGIC);
+    push_u32(&mut buf, VERSION);
+    push_u32(&mut buf, model.vocab.len() as u32);
+    for word in &model.vocab {
+        push_str(&mut buf, word);
+    }
+    push_u32(&mut buf, model.answers.len() as u32);
+    for answer in &model.answers {
+        push_str(&mut buf, answer);
+    }
+    push_u32(&mut buf, model.b1.len() as u32);
+    push_floats(&mut buf, &model.w1);
+    push_floats(&mut buf, &model.b1);
+    push_floats(&mut buf, &model.w2);
+    push_floats(&mut buf, &model.b2);
+    push_f32(&mut buf, model.train_loss);
+    push_f32(&mut buf, model.train_accuracy);
+
+    fs::write(path, &buf).map_err(|err| format!("cannot write {}: {err}", path.display()))
+}
+
+pub fn load_model(path: &Path) -> Result<QaModel, String> {
+    let bytes =
+        fs::read(path).map_err(|err| format!("cannot read {}: {err}", path.display()))?;
+    let mut reader = Reader::new(&bytes);
+
+    if reader.take(MAGIC.len())? != MAGIC {
+        return Err(invalid("bad magic"));
+    }
+    let version = reader.u32()?;
+    if version != VERSION {
+        return Err(invalid(format!("unsupported version {version}")));
+    }
+
+    let vocab_count = reader.count()?;
+    let mut vocab = Vec::with_capacity(vocab_count);
+    let mut vocab_index = HashMap::with_capacity(vocab_count);
+    for _ in 0..vocab_count {
+        let word = reader.string()?;
+        if vocab_index.insert(word.clone(), vocab.len()).is_some() {
+            return Err(invalid("duplicate vocabulary word"));
+        }
+        vocab.push(word);
+    }
+
+    let answer_count = reader.count()?;
+    let mut answers = Vec::with_capacity(answer_count);
+    for _ in 0..answer_count {
+        answers.push(reader.string()?);
+    }
+
+    let hidden = reader.count()?;
+    if vocab_count == 0 || answer_count == 0 || hidden == 0 {
+        return Err(invalid("empty model dimensions"));
+    }
+
+    let w1_len = vocab_count
+        .checked_mul(hidden)
+        .ok_or_else(|| invalid("matrix size overflow"))?;
+    let w2_len = answer_count
+        .checked_mul(hidden)
+        .ok_or_else(|| invalid("matrix size overflow"))?;
+
+    let w1 = reader.floats(w1_len)?;
+    let b1 = reader.floats(hidden)?;
+    let w2 = reader.floats(w2_len)?;
+    let b2 = reader.floats(answer_count)?;
+    let train_loss = reader.f32()?;
+    let train_accuracy = reader.f32()?;
+
+    if reader.remaining() != 0 {
+        return Err(invalid("trailing data"));
+    }
+
+    Ok(QaModel {
+        vocab,
+        vocab_index,
+        answers,
+        w1,
+        b1,
+        w2,
+        b2,
+        train_loss,
+        train_accuracy,
+    })
+}
+
+struct Reader<'a> {
+    data: &'a [u8],
+    pos: usize,
+}
+
+impl<'a> Reader<'a> {
+    fn new(data: &'a [u8]) -> Self {
+        Self { data, pos: 0 }
+    }
+
+    fn remaining(&self) -> usize {
+        self.data.len() - self.pos
+    }
+
+    fn take(&mut self, n: usize) -> Result<&'a [u8], String> {
+        if self.remaining() < n {
+            return Err(invalid("unexpected end of file"));
+        }
+        let slice = &self.data[self.pos..self.pos + n];
+        self.pos += n;
+        Ok(slice)
+    }
+
+    fn u32(&mut self) -> Result<u32, String> {
+        let b = self.take(4)?;
+        Ok(u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+    }
+
+    fn f32(&mut self) -> Result<f32, String> {
+        let b = self.take(4)?;
+        Ok(f32::from_le_bytes([b[0], b[1], b[2], b[3]]))
+    }
+
+    fn count(&mut self) -> Result<usize, String> {
+        let n = self.u32()?;
+        if n > MAX_ENTRIES {
+            return Err(invalid(format!("entry count {n} exceeds limit")));
+        }
+        Ok(n as usize)
+    }
+
+    fn string(&mut self) -> Result<String, String> {
+        let len = self.count()?;
+        let bytes = self.take(len)?;
+        std::str::from_utf8(bytes)
+            .map(str::to_string)
+            .map_err(|_| invalid("invalid UTF-8 string"))
+    }
+
+    fn floats(&mut self, count: usize) -> Result<Vec<f32>, String> {
+        let needed = count
+            .checked_mul(4)
+            .ok_or_else(|| invalid("unexpected end of file"))?;
+        if self.remaining() < needed {
+            return Err(invalid("unexpected end of file"));
+        }
+        let mut out = Vec::with_capacity(count);
+        for _ in 0..count {
+            out.push(self.f32()?);
+        }
+        Ok(out)
+    }
+}
+
+fn push_u32(buf: &mut Vec<u8>, value: u32) {
+    buf.extend_from_slice(&value.to_le_bytes());
+}
+
+fn push_f32(buf: &mut Vec<u8>, value: f32) {
+    buf.extend_from_slice(&value.to_le_bytes());
+}
+
+fn push_str(buf: &mut Vec<u8>, value: &str) {
+    push_u32(buf, value.len() as u32);
+    buf.extend_from_slice(value.as_bytes());
+}
+
+fn push_floats(buf: &mut Vec<u8>, values: &[f32]) {
+    for value in values {
+        push_f32(buf, *value);
+    }
+}
