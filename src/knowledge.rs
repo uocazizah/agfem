@@ -1,3 +1,5 @@
+use std::path::Path;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct QaPair {
     pub question: String,
@@ -29,6 +31,12 @@ pub fn parse(input: &str) -> Result<Vec<QaPair>, String> {
         });
     }
     Ok(pairs)
+}
+
+pub fn load(path: &Path) -> Result<Vec<QaPair>, String> {
+    let text = std::fs::read_to_string(path)
+        .map_err(|err| format!("cannot read {}: {err}", path.display()))?;
+    parse(&text).map_err(|err| format!("{}: {err}", path.display()))
 }
 
 pub fn embedded() -> Vec<QaPair> {
