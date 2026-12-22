@@ -79,3 +79,26 @@ fn short_tokens_still_work() {
     let model = QaModel::train(&embedded());
     assert!(model.predict("Hi").contains("Hello"));
 }
+
+#[test]
+fn explain_reports_confidence_similarity_and_closest_question() {
+    let model = QaModel::train(&embedded());
+    let pred = model.explain("What is hanaamot?");
+    assert!(!pred.used_fallback);
+    assert!(pred.answer.contains("Rust"));
+    assert!(pred.confidence >= 0.5);
+    assert!(pred.similarity > 0.25);
+    assert_eq!(pred.closest_question, Some("What is hanaamoet?"));
+
+    let foreign = model.explain("xyzzy plugh");
+    assert!(foreign.used_fallback);
+    assert!(foreign.similarity < 0.25);
+    assert_eq!(foreign.answer, FALLBACK_ANSWER);
+
+    let unknown = model.explain("qqq vvv");
+    assert!(unknown.used_fallback);
+    assert_eq!(unknown.answer, FALLBACK_ANSWER);
+    assert_eq!(unknown.confidence, 0.0);
+    assert_eq!(unknown.similarity, 0.0);
+    assert_eq!(unknown.closest_question, None);
+}

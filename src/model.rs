@@ -11,6 +11,7 @@ const LR: f32 = 0.01;
 const BETA1: f32 = 0.9;
 const BETA2: f32 = 0.999;
 const ADAM_EPS: f32 = 1e-8;
+const MIN_SIMILARITY: f32 = 0.25;
 const WEIGHT_DECAY: f32 = 1e-4;
 const MAX_EPOCHS: usize = 1000;
 const LOSS_TOLERANCE: f32 = 0.001;
@@ -54,11 +55,28 @@ fn extract_features(text: &str) -> Vec<String> {
 }
 
 #[derive(Debug)]
+pub(crate) struct Sample {
+    pub(crate) question: String,
+    pub(crate) answer_index: usize,
+    pub(crate) features: Vec<(usize, f32)>,
+}
+
+#[derive(Debug)]
+pub struct Prediction<'a> {
+    pub answer: &'a str,
+    pub confidence: f32,
+    pub similarity: f32,
+    pub closest_question: Option<&'a str>,
+    pub used_fallback: bool,
+}
+
+#[derive(Debug)]
 pub struct QaModel {
     pub(crate) vocab: Vec<String>,
     pub(crate) vocab_index: HashMap<String, usize>,
     pub(crate) idf: Vec<f32>,
     pub(crate) answers: Vec<String>,
+    pub(crate) samples: Vec<Sample>,
     pub(crate) w1: Vec<f32>,
     pub(crate) b1: Vec<f32>,
     pub(crate) w2: Vec<f32>,
@@ -121,6 +139,7 @@ impl QaModel {
             vocab_index,
             idf,
             answers,
+            samples: Vec::new(),
             w1: Vec::new(),
             b1: vec![0.0; h],
             w2: Vec::new(),
@@ -152,6 +171,16 @@ impl QaModel {
                     })
                     .collect();
                 normalize(active)
+            })
+            .collect();
+
+        model.samples = inputs
+            .iter()
+            .enumerate()
+            .map(|(i, features)| Sample {
+                question: pairs[i].question.clone(),
+                answer_index: targets[i],
+                features: features.clone(),
             })
             .collect();
 
@@ -272,9 +301,69 @@ impl QaModel {
     }
 
     pub fn predict(&self, text: &str) -> &str {
-        match self.predict_proba(text) {
-            Some((answer, prob)) if prob >= CONFIDENCE_THRESHOLD => answer,
-            _ => FALLBACK_ANSWER,
+        self.explain(text).answer
+    }
+
+    pub fn explain(&self, text: &str) -> Prediction<'_> {
+        if self.answers.is_empty() {
+            return Prediction {
+                answer: FALLBACK_ANSWER,
+                confidence: 0.0,
+                similarity: 0.0,
+                closest_question: None,
+                used_fallback: true,
+            };
+        }
+        let active = self.input_features(text);
+        if active.is_empty() {
+            return Prediction {
+                answer: FALLBACK_ANSWER,
+                confidence: 0.0,
+                similarity: 0.0,
+                closest_question: None,
+                used_fallback: true,
+            };
+        }
+        let h = self.b1.len();
+        let mut z1 = vec![0.0; h];
+        let mut hidden = vec![0.0; h];
+        let mut active_hidden = Vec::with_capacity(h);
+        let mut probs = vec![0.0; self.answers.len()];
+        self.forward_probs(
+            &active,
+            &mut z1,
+            &mut hidden,
+            &mut active_hidden,
+            &mut probs,
+        );
+        let idx = argmax(&probs);
+        let confidence = probs[idx];
+
+        let mut best_similarity = -1.0f32;
+        let mut closest_question = None;
+        for sample in &self.samples {
+            let similarity = sparse_dot(&active, &sample.features);
+            if similarity > best_similarity {
+                best_similarity = similarity;
+                closest_question = Some(sample.question.as_str());
+            }
+        }
+        let similarity = if closest_question.is_some() {
+            best_similarity.max(0.0)
+        } else {
+            0.0
+        };
+        let used_fallback = !accepts(confidence, similarity);
+        Prediction {
+            answer: if used_fallback {
+                FALLBACK_ANSWER
+            } else {
+                &self.answers[idx]
+            },
+            confidence,
+            similarity,
+            closest_question,
+            used_fallback,
         }
     }
 
@@ -424,6 +513,28 @@ fn adam_update(
     }
 }
 
+fn accepts(confidence: f32, similarity: f32) -> bool {
+    confidence >= CONFIDENCE_THRESHOLD && similarity >= MIN_SIMILARITY
+}
+
+fn sparse_dot(a: &[(usize, f32)], b: &[(usize, f32)]) -> f32 {
+    let mut i = 0;
+    let mut j = 0;
+    let mut dot = 0.0;
+    while i < a.len() && j < b.len() {
+        match a[i].0.cmp(&b[j].0) {
+            std::cmp::Ordering::Less => i += 1,
+            std::cmp::Ordering::Greater => j += 1,
+            std::cmp::Ordering::Equal => {
+                dot += a[i].1 * b[j].1;
+                i += 1;
+                j += 1;
+            }
+        }
+    }
+    dot
+}
+
 fn argmax(values: &[f32]) -> usize {
     values
         .iter()
@@ -431,4 +542,17 @@ fn argmax(values: &[f32]) -> usize {
         .max_by(|a, b| a.1.partial_cmp(b.1).unwrap_or(std::cmp::Ordering::Equal))
         .map(|(i, _)| i)
         .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::accepts;
+
+    #[test]
+    fn similarity_guard_forces_fallback() {
+        assert!(!accepts(0.9, 0.1));
+        assert!(!accepts(0.4, 0.9));
+        assert!(accepts(0.9, 0.25));
+        assert!(accepts(0.5, 0.5));
+    }
 }
