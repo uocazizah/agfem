@@ -2,10 +2,10 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
-use crate::model::QaModel;
+use crate::model::{QaModel, Sample};
 
 const MAGIC: &[u8; 9] = b"HANAAMOET";
-const VERSION: u32 = 2;
+const VERSION: u32 = 3;
 const MAX_ENTRIES: u32 = 1_000_000;
 
 fn invalid(reason: impl AsRef<str>) -> String {
@@ -41,6 +41,28 @@ pub fn save_model(model: &QaModel, path: &Path) -> Result<(), String> {
     push_floats(&mut buf, &model.b2);
     push_f32(&mut buf, model.train_loss);
     push_f32(&mut buf, model.train_accuracy);
+    push_u32(&mut buf, to_u32(model.samples.len(), "sample count")?);
+    for sample in &model.samples {
+        if sample.answer_index >= model.answers.len() {
+            return Err(format!(
+                "cannot save weights: sample answer index out of range for {}",
+                path.display()
+            ));
+        }
+        push_str(&mut buf, &sample.question)?;
+        push_u32(&mut buf, to_u32(sample.answer_index, "answer index")?);
+        push_u32(&mut buf, to_u32(sample.features.len(), "feature count")?);
+        for &(idx, value) in &sample.features {
+            if idx >= model.vocab.len() {
+                return Err(format!(
+                    "cannot save weights: sample feature index out of range for {}",
+                    path.display()
+                ));
+            }
+            push_u32(&mut buf, to_u32(idx, "feature index")?);
+            push_f32(&mut buf, value);
+        }
+    }
 
     fs::write(path, &buf).map_err(|err| format!("cannot write {}: {err}", path.display()))
 }
@@ -96,6 +118,36 @@ pub fn load_model(path: &Path) -> Result<QaModel, String> {
     let train_loss = reader.f32()?;
     let train_accuracy = reader.f32()?;
 
+    let sample_count = reader.count()?;
+    let min_sample_bytes = sample_count
+        .checked_mul(12)
+        .ok_or_else(|| invalid("unexpected end of file"))?;
+    reader.ensure_bytes(min_sample_bytes)?;
+    let mut samples = Vec::with_capacity(sample_count);
+    for _ in 0..sample_count {
+        let question = reader.string()?;
+        let answer_index = reader.u32()? as usize;
+        if answer_index >= answer_count {
+            return Err(invalid("sample answer index out of range"));
+        }
+        let active_count = reader.count()?;
+        reader.ensure_pairs(active_count)?;
+        let mut features = Vec::with_capacity(active_count);
+        for _ in 0..active_count {
+            let idx = reader.u32()? as usize;
+            if idx >= vocab_count {
+                return Err(invalid("sample feature index out of range"));
+            }
+            let value = reader.f32()?;
+            features.push((idx, value));
+        }
+        samples.push(Sample {
+            question,
+            answer_index,
+            features,
+        });
+    }
+
     if reader.remaining() != 0 {
         return Err(invalid("trailing data"));
     }
@@ -105,7 +157,7 @@ pub fn load_model(path: &Path) -> Result<QaModel, String> {
         vocab_index,
         idf,
         answers,
-        samples: Vec::new(),
+        samples,
         w1,
         b1,
         w2,
@@ -156,14 +208,25 @@ impl<'a> Reader<'a> {
         Ok(n as usize)
     }
 
-    fn ensure_entries(&self, count: usize) -> Result<(), String> {
-        let needed = count
-            .checked_mul(4)
-            .ok_or_else(|| invalid("unexpected end of file"))?;
+    fn ensure_bytes(&self, needed: usize) -> Result<(), String> {
         if self.remaining() < needed {
             return Err(invalid("unexpected end of file"));
         }
         Ok(())
+    }
+
+    fn ensure_entries(&self, count: usize) -> Result<(), String> {
+        let needed = count
+            .checked_mul(4)
+            .ok_or_else(|| invalid("unexpected end of file"))?;
+        self.ensure_bytes(needed)
+    }
+
+    fn ensure_pairs(&self, count: usize) -> Result<(), String> {
+        let needed = count
+            .checked_mul(8)
+            .ok_or_else(|| invalid("unexpected end of file"))?;
+        self.ensure_bytes(needed)
     }
 
     fn string(&mut self) -> Result<String, String> {

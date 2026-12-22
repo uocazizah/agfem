@@ -322,3 +322,36 @@ fn load_then_save_weights_copies_model() {
     std::fs::remove_file(&first).ok();
     std::fs::remove_file(&second).ok();
 }
+
+#[test]
+fn explain_flag_prints_answer_details() {
+    let out = bin()
+        .args(["--explain", "What is hanaamoet?"])
+        .output()
+        .unwrap();
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let lines: Vec<&str> = stdout.lines().collect();
+    assert_eq!(
+        lines[0],
+        "Hanaamoet is a small question-answering model written in Rust."
+    );
+    assert!(lines[1].starts_with("confidence: "));
+    assert!(lines[2].starts_with("similarity: "));
+    assert!(lines[3].starts_with("closest question: "));
+    assert!(lines[3].contains("What is hanaamoet?"));
+
+    let out = bin().args(["--explain", "qqq vvv"]).output().unwrap();
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    let lines: Vec<&str> = stdout.lines().collect();
+    assert_eq!(
+        lines[0],
+        "Sorry, I don't know the answer to that question yet."
+    );
+    assert_eq!(lines[1], "confidence: 0.000");
+    assert_eq!(lines[2], "similarity: 0.000");
+    assert_eq!(lines[3], "closest question: (none)");
+
+    let out = bin().args(["--train", "--explain"]).output().unwrap();
+    assert_eq!(out.status.code(), Some(2));
+}

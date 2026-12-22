@@ -58,6 +58,23 @@ The capital of Japan is Tokyo.
 > exit
 ```
 
+Explain an answer (confidence, cosine similarity to the closest training
+question, and that question):
+
+```bash
+$ cargo run --release -- --explain "What is hanaamoet?"
+Hanaamoet is a small question-answering model written in Rust.
+confidence: 0.996
+similarity: 1.000
+closest question: What is hanaamoet?
+
+$ cargo run --release -- --explain "What is hanaamot?"
+Hanaamoet is a small question-answering model written in Rust.
+confidence: 0.978
+similarity: 0.770
+closest question: What is hanaamoet?
+```
+
 Show a training summary:
 
 ```bash
@@ -123,10 +140,10 @@ cargo run --release -- --load-weights model.bin
 
 `--train --save-weights model.bin` prints the training summary and saves in one
 run. `--load-weights` cannot be combined with `--knowledge` or `--train`.
-Weight files use a small binary format (magic `HANAAMOET`, version 2,
-little-endian `f32` values, including the IDF table) with validation on load;
-corrupted, truncated, or older version-1 files are rejected with a clear
-error.
+Weight files use a small binary format (magic `HANAAMOET`, version 3,
+little-endian `f32` values, including the IDF table and the training samples
+used for similarity checks) with validation on load; corrupted, truncated, or
+older version-1/version-2 files are rejected with a clear error.
 
 ## How It Works
 
@@ -147,8 +164,11 @@ error.
      ε `1e-8`) with L2 regularization `1e-4` on weights, up to `1000` epochs,
      early stop when loss `< 0.001`; Xavier-style initialization with a
      fixed-seed LCG.
-   - Prediction: highest-probability answer if its probability is at least
-     `0.5`; otherwise the fallback answer.
+   - Prediction: highest-probability answer is returned only if its
+     probability is at least `0.5` **and** the maximum cosine similarity
+     between the input and the training questions is at least `0.25`;
+     otherwise the fallback answer is returned. `--explain` shows both values
+     and the closest training question.
 4. **CLI** (`src/main.rs`): parses arguments, trains once at startup, and
    answers questions.
 

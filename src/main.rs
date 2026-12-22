@@ -16,6 +16,7 @@ Usage:
   hanaamoet --knowledge <path> ...     Use an external knowledge file
   hanaamoet --save-weights <path> ...  Save trained weights to a file
   hanaamoet --load-weights <path> ...  Load saved weights and skip training
+  hanaamoet --explain \"question\"      Explain an answer (confidence, similarity, closest question)
   hanaamoet --help                     Show this help";
 
 #[derive(Default)]
@@ -25,6 +26,7 @@ struct Options {
     save_weights: Option<PathBuf>,
     load_weights: Option<PathBuf>,
     train: bool,
+    explain: bool,
     help: bool,
 }
 
@@ -37,6 +39,7 @@ fn main() -> ExitCode {
         match arg {
             "-h" | "--help" => opts.help = true,
             "--train" => opts.train = true,
+            "--explain" => opts.explain = true,
             "--knowledge" | "--save-weights" | "--load-weights" => {
                 let slot = match arg {
                     "--knowledge" => &mut opts.knowledge,
@@ -71,6 +74,7 @@ fn main() -> ExitCode {
     if opts.help {
         if !opts.question.is_empty()
             || opts.train
+            || opts.explain
             || opts.knowledge.is_some()
             || opts.save_weights.is_some()
             || opts.load_weights.is_some()
@@ -83,6 +87,10 @@ fn main() -> ExitCode {
     }
     if opts.train && !opts.question.is_empty() {
         eprintln!("Option --train does not take a question");
+        return ExitCode::from(2);
+    }
+    if opts.explain && opts.train {
+        eprintln!("Options --explain and --train cannot be combined");
         return ExitCode::from(2);
     }
     if opts.load_weights.is_some() && opts.train {
@@ -128,7 +136,11 @@ fn main() -> ExitCode {
 
     if !opts.question.is_empty() {
         let question = opts.question.join(" ");
-        println!("{}", model.predict(&question));
+        if opts.explain {
+            print_explained(&model, &question);
+        } else {
+            println!("{}", model.predict(&question));
+        }
         return ExitCode::SUCCESS;
     }
 
@@ -163,7 +175,22 @@ fn main() -> ExitCode {
         if input.eq_ignore_ascii_case("exit") || input.eq_ignore_ascii_case("quit") {
             break;
         }
-        println!("{}", model.predict(input));
+        if opts.explain {
+            print_explained(&model, input);
+        } else {
+            println!("{}", model.predict(input));
+        }
     }
     ExitCode::SUCCESS
+}
+
+fn print_explained(model: &QaModel, input: &str) {
+    let prediction = model.explain(input);
+    println!("{}", prediction.answer);
+    println!("confidence: {:.3}", prediction.confidence);
+    println!("similarity: {:.3}", prediction.similarity);
+    match prediction.closest_question {
+        Some(question) => println!("closest question: {question}"),
+        None => println!("closest question: (none)"),
+    }
 }
