@@ -1,0 +1,44 @@
+# Basis pengetahuan hanaamoet
+# Format: pertanyaan | jawaban
+
+# Tentang hanaamoet
+Apa itu hanaamoet? | Hanaamoet adalah model tanya-jawab kecil berbahasa Indonesia yang ditulis di Rust.
+Hanaamoet itu apa? | Hanaamoet adalah model tanya-jawab kecil berbahasa Indonesia yang ditulis di Rust.
+Apa kemampuan hanaamoet? | Saya bisa menjawab pertanyaan seputar hanaamoet dan pengetahuan umum yang ada di basis pengetahuan saya.
+Apa yang bisa kamu lakukan? | Saya bisa menjawab pertanyaan seputar hanaamoet dan pengetahuan umum yang ada di basis pengetahuan saya.
+Apa keterbatasan hanaamoet? | Hanaamoet hanya bisa menjawab berdasarkan basis pengetahuan yang tertanam dan tidak memahami makna kalimat secara mendalam.
+Apa saja keterbatasan hanaamoet? | Hanaamoet hanya bisa menjawab berdasarkan basis pengetahuan yang tertanam dan tidak memahami makna kalimat secara mendalam.
+Siapa yang membuat hanaamoet? | Hanaamoet dibuat sebagai proyek Rust kecil untuk belajar membuat model tanya-jawab.
+Siapa pencipta hanaamoet? | Hanaamoet dibuat sebagai proyek Rust kecil untuk belajar membuat model tanya-jawab.
+Bagaimana cara kerja hanaamoet? | Hanaamoet mengubah pertanyaan menjadi kata kunci, lalu model saraf kecil memilih jawaban yang paling cocok.
+Bagaimana hanaamoet dilatih? | Hanaamoet dilatih dari basis pengetahuan setiap kali program dijalankan.
+Bahasa apa yang dipakai hanaamoet? | Hanaamoet ditulis dalam bahasa pemrograman Rust.
+Apa itu Rust? | Rust adalah bahasa pemrograman sistem yang cepat dan aman.
+Apa nama kamu? | Nama saya Hanaamoet, model tanya-jawab kecil yang ditulis di Rust.
+Siapa nama kamu? | Nama saya Hanaamoet, model tanya-jawab kecil yang ditulis di Rust.
+
+# Pengetahuan umum
+Di mana ibu kota Indonesia? | Ibu kota Indonesia adalah Jakarta.
+Apa ibu kota Indonesia? | Ibu kota Indonesia adalah Jakarta.
+Berapa jumlah provinsi di Indonesia? | Indonesia memiliki 38 provinsi.
+Apa ibukota Jepang? | Ibu kota Jepang adalah Tokyo.
+Apa ibu kota Jepang? | Ibu kota Jepang adalah Tokyo.
+Siapa presiden pertama Indonesia? | Presiden pertama Indonesia adalah Soekarno.
+Kapan Indonesia merdeka? | Indonesia merdeka pada 17 Agustus 1945.
+Siapa proklamator kemerdekaan Indonesia? | Proklamator kemerdekaan Indonesia adalah Soekarno dan Mohammad Hatta.
+Apa lambang negara Indonesia? | Lambang negara Indonesia adalah Garuda Pancasila.
+Berapa jumlah pulau di Indonesia? | Indonesia memiliki lebih dari 17.000 pulau.
+Apa ibu kota Prancis? | Ibu kota Prancis adalah Paris.
+Apa ibu kota Inggris? | Ibu kota Inggris adalah London.
+Siapa penemu lampu? | Penemu lampu pijar adalah Thomas Alva Edison.
+Apa planet terbesar di tata surya? | Planet terbesar di tata surya adalah Jupiter.
+Berapa lama bumi mengelilingi matahari? | Bumi mengelilingi matahari selama sekitar 365 hari.
+Apa sumber energi utama bumi? | Sumber energi utama bumi adalah matahari.
+
+# Sapaan
+Halo | Halo! Ada yang bisa saya bantu?
+Hai | Halo! Ada yang bisa saya bantu?
+Selamat pagi | Selamat pagi! Ada yang bisa saya bantu?
+Terima kasih | Sama-sama!
+Makasih | Sama-sama!
+Sampai jumpa | Sampai jumpa juga!
