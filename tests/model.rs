@@ -51,6 +51,39 @@ fn answers_builtin_knowledge_questions() {
 }
 
 #[test]
+fn out_of_domain_entities_fall_back() {
+    let model = QaModel::train(&embedded());
+    for question in [
+        "What is the capital of Germany?",
+        "How many provinces does Japan have?",
+        "How many moons does Jupiter have?",
+        "What is the population of Indonesia?",
+        "What is the weather today?",
+        "What is the sun?",
+    ] {
+        let prediction = model.explain(question);
+        assert!(
+            prediction.used_fallback,
+            "expected fallback for {question:?}, got {:?} (confidence {:.3}, similarity {:.3}, coverage {:.3})",
+            prediction.answer, prediction.confidence, prediction.similarity, prediction.coverage
+        );
+        assert_eq!(prediction.answer, FALLBACK_ANSWER);
+    }
+}
+
+#[test]
+fn reports_unknown_words_in_explanation() {
+    let model = QaModel::train(&embedded());
+    let prediction = model.explain("What is the capital of Germany?");
+    assert_eq!(prediction.unknown_words, vec!["germany".to_string()]);
+    assert!(prediction.coverage >= 0.5);
+
+    let known = model.explain("What is agfem?");
+    assert!(known.unknown_words.is_empty());
+    assert_eq!(known.coverage, 1.0);
+}
+
+#[test]
 fn trains_builtin_knowledge_quickly() {
     let pairs = embedded();
     let start = std::time::Instant::now();
@@ -88,6 +121,7 @@ fn explain_reports_confidence_similarity_and_closest_question() {
     assert!(pred.answer.contains("Rust"));
     assert!(pred.confidence >= 0.5);
     assert!(pred.similarity > 0.25);
+    assert!(pred.coverage >= 0.5);
     assert_eq!(pred.closest_question, Some("What is agfem?"));
 
     let foreign = model.explain("xyzzy plugh");
@@ -100,5 +134,27 @@ fn explain_reports_confidence_similarity_and_closest_question() {
     assert_eq!(unknown.answer, FALLBACK_ANSWER);
     assert_eq!(unknown.confidence, 0.0);
     assert_eq!(unknown.similarity, 0.0);
+    assert_eq!(unknown.coverage, 0.0);
     assert_eq!(unknown.closest_question, None);
+    assert_eq!(
+        unknown.unknown_words,
+        vec!["qqq".to_string(), "vvv".to_string()]
+    );
+}
+
+#[test]
+fn word_bigrams_distinguish_word_order() {
+    let pairs = vec![
+        QaPair {
+            question: "man bites dog".into(),
+            answer: "A dog is bitten.".into(),
+        },
+        QaPair {
+            question: "dog bites man".into(),
+            answer: "A man is bitten.".into(),
+        },
+    ];
+    let model = QaModel::train(&pairs);
+    assert_eq!(model.predict("man bites dog"), "A dog is bitten.");
+    assert_eq!(model.predict("dog bites man"), "A man is bitten.");
 }

@@ -5,7 +5,7 @@ use std::path::Path;
 use crate::model::{QaModel, Sample};
 
 const MAGIC: &[u8] = b"AGFEM";
-const VERSION: u32 = 3;
+const VERSION: u32 = 5;
 const MAX_ENTRIES: u32 = 1_000_000;
 
 fn invalid(reason: impl AsRef<str>) -> String {

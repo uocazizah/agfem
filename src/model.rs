@@ -16,6 +16,7 @@ const STRICT_CONFIDENCE_THRESHOLD: f32 = 0.9;
 const STRICT_MIN_SIMILARITY: f32 = 0.85;
 const MIN_COVERAGE: f32 = 0.5;
 const CHAR_WEIGHT: f32 = 0.3;
+const BIGRAM_WEIGHT: f32 = 0.5;
 const TYPO_DICE: f32 = 0.5;
 const WEIGHT_DECAY: f32 = 1e-4;
 const MAX_EPOCHS: usize = 100;
@@ -45,14 +46,18 @@ impl Rng {
 }
 
 fn extract_features(text: &str) -> Vec<String> {
+    let tokens = tokenize(text);
     let mut features = Vec::new();
-    for token in tokenize(text) {
+    for token in &tokens {
         features.push(format!("w:{token}"));
         let padded: Vec<char> = format!("<{token}>").chars().collect();
         for window in padded.windows(3) {
             let gram: String = window.iter().collect();
             features.push(format!("c:{gram}"));
         }
+    }
+    for pair in tokens.windows(2) {
+        features.push(format!("b:{}_{}", pair[0], pair[1]));
     }
     features.sort_unstable();
     features.dedup();
@@ -62,6 +67,8 @@ fn extract_features(text: &str) -> Vec<String> {
 fn feature_value(feature: &str, idf: f32) -> f32 {
     if feature.starts_with("w:") {
         idf
+    } else if feature.starts_with("b:") {
+        idf * BIGRAM_WEIGHT
     } else {
         idf * CHAR_WEIGHT
     }

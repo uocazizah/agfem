@@ -119,7 +119,7 @@ fn load_rejects_old_version() {
 
 #[test]
 fn load_rejects_old_v2_file() {
-    let good = temp_path("good_v3.bin");
+    let good = temp_path("good_v4.bin");
     save_model(&toy_model(), &good).unwrap();
     let mut bytes = std::fs::read(&good).unwrap();
     bytes[5..9].copy_from_slice(&2u32.to_le_bytes());
@@ -127,6 +127,34 @@ fn load_rejects_old_v2_file() {
     std::fs::write(&old, &bytes).unwrap();
     let err = load_model(&old).unwrap_err();
     assert!(err.contains("unsupported version 2"), "error: {err}");
+    std::fs::remove_file(&good).ok();
+    std::fs::remove_file(&old).ok();
+}
+
+#[test]
+fn load_rejects_old_v3_file() {
+    let good = temp_path("good_v4_for_v3.bin");
+    save_model(&toy_model(), &good).unwrap();
+    let mut bytes = std::fs::read(&good).unwrap();
+    bytes[5..9].copy_from_slice(&3u32.to_le_bytes());
+    let old = temp_path("v3.bin");
+    std::fs::write(&old, &bytes).unwrap();
+    let err = load_model(&old).unwrap_err();
+    assert!(err.contains("unsupported version 3"), "error: {err}");
+    std::fs::remove_file(&good).ok();
+    std::fs::remove_file(&old).ok();
+}
+
+#[test]
+fn load_rejects_old_v4_file() {
+    let good = temp_path("good_v5_for_v4.bin");
+    save_model(&toy_model(), &good).unwrap();
+    let mut bytes = std::fs::read(&good).unwrap();
+    bytes[5..9].copy_from_slice(&4u32.to_le_bytes());
+    let old = temp_path("v4.bin");
+    std::fs::write(&old, &bytes).unwrap();
+    let err = load_model(&old).unwrap_err();
+    assert!(err.contains("unsupported version 4"), "error: {err}");
     std::fs::remove_file(&good).ok();
     std::fs::remove_file(&old).ok();
 }
@@ -156,7 +184,7 @@ fn sample_offsets(bytes: &[u8]) -> (usize, usize, usize, usize) {
         pos: 0,
     };
     c.skip(5);
-    assert_eq!(c.u32(), 3);
+    assert_eq!(c.u32(), 5);
     let vocab = c.u32() as usize;
     for _ in 0..vocab {
         c.string();

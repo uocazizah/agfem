@@ -207,7 +207,7 @@ fn load_weights_huge_count_does_not_abort() {
     let path = temp_path("huge_count.bin");
     let mut bytes = Vec::new();
     bytes.extend_from_slice(b"AGFEM");
-    bytes.extend_from_slice(&4u32.to_le_bytes());
+    bytes.extend_from_slice(&5u32.to_le_bytes());
     bytes.extend_from_slice(&1_000_000u32.to_le_bytes());
     std::fs::write(&path, &bytes).unwrap();
     let cmd = format!(
