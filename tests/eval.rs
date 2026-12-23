@@ -107,3 +107,29 @@ fn builtin_model_passes_eval_quality_gate() {
         report.total
     );
 }
+
+#[test]
+fn report_tracks_per_answer_and_fallback_rates() {
+    let pairs = vec![agfem::knowledge::QaPair {
+        question: "crimson apple".into(),
+        answer: "apple fruit".into(),
+    }];
+    let model = QaModel::train(&pairs);
+    let cases = parse(
+        "\
+crimson apple | apple fruit
+crimson apple | banana fruit
+zzz yyy | @fallback
+crimson apple | @fallback
+",
+    )
+    .unwrap();
+    let report = evaluate(&model, &cases);
+    assert_eq!(report.expected_fallbacks, 2);
+    assert_eq!(report.predicted_fallbacks, 1);
+    assert_eq!(report.fallback_recall(), 0.5);
+    assert!((report.false_answer_rate() - 0.25).abs() < 1e-6);
+    let stats = report.per_answer.get("apple fruit").expect("class present");
+    assert_eq!(stats.total, 1);
+    assert_eq!(stats.correct, 1);
+}
