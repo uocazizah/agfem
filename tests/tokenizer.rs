@@ -16,3 +16,11 @@ fn drops_stopwords_and_empty_input() {
     assert!(tokenize("").is_empty());
     assert!(tokenize("the and is of to").is_empty());
 }
+
+#[test]
+fn stems_common_inflections() {
+    assert_eq!(tokenize("provinces"), vec!["provinc"]);
+    assert_eq!(tokenize("cities"), vec!["city"]);
+    assert_eq!(tokenize("islands"), vec!["island"]);
+    assert_eq!(tokenize("running"), vec!["runn"]);
+}
