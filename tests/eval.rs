@@ -133,3 +133,28 @@ crimson apple | @fallback
     assert_eq!(stats.total, 1);
     assert_eq!(stats.correct, 1);
 }
+
+#[test]
+#[ignore = "enabled in Task 7 after model feature work"]
+fn held_out_validation_quality_gate() {
+    let (train, val) = agfem::dataset::split_pairs(&embedded_knowledge(), 42, 0.25);
+    let model = QaModel::train(&train);
+    let cases: Vec<_> = val
+        .iter()
+        .map(|p| agfem::eval::EvalCase {
+            question: p.question.clone(),
+            expected: Expected::Answer(p.answer.clone()),
+        })
+        .collect();
+    let report = evaluate(&model, &cases);
+    assert!(
+        report.false_answers == 0,
+        "false answers: {:#?}",
+        report.failures
+    );
+    assert!(
+        report.accuracy() >= 0.7,
+        "held-out accuracy: {:.3}",
+        report.accuracy()
+    );
+}

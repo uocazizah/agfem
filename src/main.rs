@@ -2,6 +2,7 @@ use std::io::{self, Write};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
+use agfem::eval::{self, EvalReport};
 use agfem::knowledge::{embedded, load};
 use agfem::model::QaModel;
 use agfem::weights::{load_model, save_model};
@@ -17,6 +18,7 @@ Usage:
   agfem --save-weights <path> ...  Save trained weights to a file
   agfem --load-weights <path> ...  Load saved weights and skip training
   agfem --explain \"question\"      Explain an answer (confidence, similarity, closest question)
+  agfem --eval                     Evaluate the model on the built-in eval set
   agfem --help                     Show this help";
 
 #[derive(Default)]
@@ -27,6 +29,7 @@ struct Options {
     load_weights: Option<PathBuf>,
     train: bool,
     explain: bool,
+    eval: bool,
     help: bool,
 }
 
@@ -40,6 +43,7 @@ fn main() -> ExitCode {
             "-h" | "--help" => opts.help = true,
             "--train" => opts.train = true,
             "--explain" => opts.explain = true,
+            "--eval" => opts.eval = true,
             "--knowledge" | "--save-weights" | "--load-weights" => {
                 let slot = match arg {
                     "--knowledge" => &mut opts.knowledge,
@@ -75,6 +79,7 @@ fn main() -> ExitCode {
         if !opts.question.is_empty()
             || opts.train
             || opts.explain
+            || opts.eval
             || opts.knowledge.is_some()
             || opts.save_weights.is_some()
             || opts.load_weights.is_some()
@@ -91,6 +96,17 @@ fn main() -> ExitCode {
     }
     if opts.explain && opts.train {
         eprintln!("Options --explain and --train cannot be combined");
+        return ExitCode::from(2);
+    }
+    if opts.eval
+        && (!opts.question.is_empty()
+            || opts.train
+            || opts.explain
+            || opts.knowledge.is_some()
+            || opts.save_weights.is_some()
+            || opts.load_weights.is_some())
+    {
+        eprintln!("Option --eval does not take other arguments");
         return ExitCode::from(2);
     }
     if opts.load_weights.is_some() && opts.train {
@@ -132,6 +148,13 @@ fn main() -> ExitCode {
     {
         eprintln!("{err}");
         return ExitCode::from(1);
+    }
+
+    if opts.eval {
+        let cases = eval::embedded();
+        let report = eval::evaluate(&model, &cases);
+        print_eval(&report);
+        return ExitCode::SUCCESS;
     }
 
     if !opts.question.is_empty() {
@@ -184,13 +207,65 @@ fn main() -> ExitCode {
     ExitCode::SUCCESS
 }
 
+fn print_eval(report: &EvalReport) {
+    println!("Eval cases: {}", report.total);
+    println!(
+        "Correct: {} ({:.1}%)",
+        report.correct,
+        report.accuracy() * 100.0
+    );
+    println!("False answers: {}", report.false_answers);
+    println!("Over-fallback: {}", report.over_fallbacks);
+    println!("Wrong answers: {}", report.wrong_answers);
+    println!(
+        "False-answer rate: {:.1}%",
+        report.false_answer_rate() * 100.0
+    );
+    println!("Fallback recall: {:.1}%", report.fallback_recall() * 100.0);
+    if let Some((answer, stats)) = report
+        .per_answer
+        .iter()
+        .filter(|(_, stats)| stats.total > 0)
+        .min_by(|(a_answer, a), (b_answer, b)| {
+            let a_ratio = a.correct as f32 / a.total as f32;
+            let b_ratio = b.correct as f32 / b.total as f32;
+            a_ratio
+                .partial_cmp(&b_ratio)
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then_with(|| a_answer.cmp(b_answer))
+        })
+    {
+        println!(
+            "Worst answer class: {answer} ({}/{})",
+            stats.correct, stats.total
+        );
+    }
+    if !report.failures.is_empty() {
+        println!("Failures:");
+        for failure in &report.failures {
+            println!("- [{}] {}", failure.kind.label(), failure.question);
+            println!("  expected: {}", failure.expected);
+            println!(
+                "  got: {} (confidence {:.3}, similarity {:.3})",
+                failure.actual, failure.confidence, failure.similarity
+            );
+        }
+    }
+}
+
 fn print_explained(model: &QaModel, input: &str) {
     let prediction = model.explain(input);
     println!("{}", prediction.answer);
     println!("confidence: {:.3}", prediction.confidence);
     println!("similarity: {:.3}", prediction.similarity);
+    println!("coverage: {:.3}", prediction.coverage);
     match prediction.closest_question {
         Some(question) => println!("closest question: {question}"),
         None => println!("closest question: (none)"),
+    }
+    if prediction.unknown_words.is_empty() {
+        println!("unknown words: (none)");
+    } else {
+        println!("unknown words: {}", prediction.unknown_words.join(", "));
     }
 }

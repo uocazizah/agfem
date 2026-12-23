@@ -207,7 +207,7 @@ fn load_weights_huge_count_does_not_abort() {
     let path = temp_path("huge_count.bin");
     let mut bytes = Vec::new();
     bytes.extend_from_slice(b"AGFEM");
-    bytes.extend_from_slice(&3u32.to_le_bytes());
+    bytes.extend_from_slice(&4u32.to_le_bytes());
     bytes.extend_from_slice(&1_000_000u32.to_le_bytes());
     std::fs::write(&path, &bytes).unwrap();
     let cmd = format!(
@@ -330,8 +330,11 @@ fn explain_flag_prints_answer_details() {
     );
     assert!(lines[1].starts_with("confidence: "));
     assert!(lines[2].starts_with("similarity: "));
-    assert!(lines[3].starts_with("closest question: "));
-    assert!(lines[3].contains("What is agfem?"));
+    assert!(lines[3].starts_with("coverage: "));
+    assert!(lines[4].starts_with("closest question: "));
+    assert!(lines[4].contains("What is agfem?"));
+    assert_eq!(lines[5], "unknown words: (none)");
+    assert_eq!(lines.len(), 6);
 
     let out = bin().args(["--explain", "qqq vvv"]).output().unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout);
@@ -342,7 +345,9 @@ fn explain_flag_prints_answer_details() {
     );
     assert_eq!(lines[1], "confidence: 0.000");
     assert_eq!(lines[2], "similarity: 0.000");
-    assert_eq!(lines[3], "closest question: (none)");
+    assert_eq!(lines[3], "coverage: 0.000");
+    assert_eq!(lines[4], "closest question: (none)");
+    assert_eq!(lines[5], "unknown words: qqq, vvv");
 
     let out = bin().args(["--train", "--explain"]).output().unwrap();
     assert_eq!(out.status.code(), Some(2));
@@ -367,12 +372,41 @@ fn interactive_explain_prints_details() {
     assert!(out.status.success());
     let stdout = String::from_utf8_lossy(&out.stdout);
     let lines: Vec<&str> = stdout.lines().collect();
-    assert_eq!(lines.len(), 4, "stdout:\n{stdout}");
+    assert_eq!(lines.len(), 6, "stdout:\n{stdout}");
     assert_eq!(
         lines[0],
         "Agfem is a small question-answering model written in Rust."
     );
     assert!(lines[1].starts_with("confidence: "));
     assert!(lines[2].starts_with("similarity: "));
-    assert!(lines[3].starts_with("closest question: "));
+    assert!(lines[3].starts_with("coverage: "));
+    assert!(lines[4].starts_with("closest question: "));
+    assert!(lines[5].starts_with("unknown words: "));
+}
+
+#[test]
+fn eval_flag_prints_report_and_rejects_other_arguments() {
+    let out = bin().arg("--eval").output().unwrap();
+    assert!(out.status.success());
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    for prefix in [
+        "Eval cases: ",
+        "Correct: ",
+        "False answers: ",
+        "Over-fallback: ",
+        "Wrong answers: ",
+        "False-answer rate: ",
+        "Fallback recall: ",
+    ] {
+        assert!(stdout.contains(prefix), "missing {prefix:?} in:\n{stdout}");
+    }
+    for args in [
+        vec!["--eval", "--train"],
+        vec!["--eval", "--explain", "hello"],
+        vec!["--eval", "hello"],
+        vec!["--eval", "--knowledge", "x.txt"],
+    ] {
+        let out = bin().args(&args).output().unwrap();
+        assert_eq!(out.status.code(), Some(2), "args: {args:?}");
+    }
 }
