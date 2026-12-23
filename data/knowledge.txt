@@ -4,41 +4,181 @@
 # About agfem
 What is agfem? | Agfem is a small question-answering model written in Rust.
 Agfem, what is it? | Agfem is a small question-answering model written in Rust.
+Describe agfem. | Agfem is a small question-answering model written in Rust.
+Tell me what agfem is | Agfem is a small question-answering model written in Rust.
 What are the capabilities of agfem? | I can answer questions about agfem and general knowledge stored in my knowledge base.
 What tasks can agfem perform? | I can answer questions about agfem and general knowledge stored in my knowledge base.
+What functions can agfem perform? | I can answer questions about agfem and general knowledge stored in my knowledge base.
+What is agfem able to do? | I can answer questions about agfem and general knowledge stored in my knowledge base.
 What are the limitations of agfem? | Agfem only answers from its built-in knowledge base and does not understand language deeply.
 What is a limitation of agfem? | Agfem only answers from its built-in knowledge base and does not understand language deeply.
+What does agfem fail to do? | Agfem only answers from its built-in knowledge base and does not understand language deeply.
+Where does agfem fall short? | Agfem only answers from its built-in knowledge base and does not understand language deeply.
 Who made agfem? | Agfem was built as a small Rust project for learning how to create a question-answering model.
 Who created agfem? | Agfem was built as a small Rust project for learning how to create a question-answering model.
+Who built agfem? | Agfem was built as a small Rust project for learning how to create a question-answering model.
+Who developed agfem? | Agfem was built as a small Rust project for learning how to create a question-answering model.
 How does agfem work? | Agfem turns a question into keywords, then a small neural network picks the best matching answer.
+Explain how agfem works | Agfem turns a question into keywords, then a small neural network picks the best matching answer.
+How does agfem answer questions? | Agfem turns a question into keywords, then a small neural network picks the best matching answer.
+What is agfem's approach? | Agfem turns a question into keywords, then a small neural network picks the best matching answer.
 How is agfem trained? | Agfem is trained from its knowledge base every time the program starts.
+When is agfem trained? | Agfem is trained from its knowledge base every time the program starts.
+Does agfem train at startup? | Agfem is trained from its knowledge base every time the program starts.
+How does agfem learn? | Agfem is trained from its knowledge base every time the program starts.
 What language is agfem written in? | Agfem is written in the Rust programming language.
+Which programming language is agfem written in? | Agfem is written in the Rust programming language.
+In which language is agfem implemented? | Agfem is written in the Rust programming language.
+What is agfem implemented in? | Agfem is written in the Rust programming language.
 What is Rust? | Rust is a fast and safe systems programming language.
+What kind of language is Rust? | Rust is a fast and safe systems programming language.
+Describe the Rust language. | Rust is a fast and safe systems programming language.
+Why is Rust used for agfem? | Rust is a fast and safe systems programming language.
 What is your name? | My name is Agfem, a small question-answering model written in Rust.
 Tell me your name | My name is Agfem, a small question-answering model written in Rust.
+What is your identity? | My name is Agfem, a small question-answering model written in Rust.
+What should I call you? | My name is Agfem, a small question-answering model written in Rust.
 
-# General knowledge
-Where is the capital of Indonesia? | The capital of Indonesia is Jakarta.
-What is the capital of Indonesia? | The capital of Indonesia is Jakarta.
-How many provinces does Indonesia have? | Indonesia has 38 provinces.
-What is the capital of Japan? | The capital of Japan is Tokyo.
-Where is the capital of Japan? | The capital of Japan is Tokyo.
-Who was the first president of Indonesia? | The first president of Indonesia was Soekarno.
-When did Indonesia gain independence? | Indonesia gained independence on 17 August 1945.
-Who proclaimed Indonesian independence? | Indonesian independence was proclaimed by Soekarno and Mohammad Hatta.
-What is the national symbol of Indonesia? | The national symbol of Indonesia is Garuda Pancasila.
-How many islands does Indonesia have? | Indonesia has more than 17,000 islands.
-What is the capital of France? | The capital of France is Paris.
-What is the capital of England? | The capital of England is London.
-Who invented the light bulb? | The light bulb was invented by Thomas Alva Edison.
-What is the largest planet in the solar system? | The largest planet in the solar system is Jupiter.
-How long does Earth take to orbit the Sun? | Earth takes about 365 days to orbit the Sun.
-What is the main source of energy for Earth? | The main source of energy for Earth is the Sun.
-
-# Greetings
+# Greetings and conversation
 Hello | Hello! How can I help you?
 Hi | Hello! How can I help you?
+Hey | Hello! How can I help you?
+Good day | Hello! How can I help you?
 Good morning | Good morning! How can I help you?
+Morning | Good morning! How can I help you?
+Hi, good morning | Good morning! How can I help you?
+Hello in the morning | Good morning! How can I help you?
 Thank you | You are welcome!
 Thanks | You are welcome!
+Many thanks | You are welcome!
+I appreciate it | You are welcome!
 Goodbye | Goodbye! See you later!
+Bye | Goodbye! See you later!
+See you | Goodbye! See you later!
+Farewell | Goodbye! See you later!
+
+# Indonesia
+Where is the capital of Indonesia? | The capital of Indonesia is Jakarta.
+What is the capital of Indonesia? | The capital of Indonesia is Jakarta.
+What is Indonesia's capital? | The capital of Indonesia is Jakarta.
+What's the capital city of Indonesia? | The capital of Indonesia is Jakarta.
+How many provinces does Indonesia have? | Indonesia has 38 provinces.
+How many provinces are in Indonesia? | Indonesia has 38 provinces.
+What is the number of Indonesian provinces? | Indonesia has 38 provinces.
+How many province does Indonesia have? | Indonesia has 38 provinces.
+Who was the first president of Indonesia? | The first president of Indonesia was Soekarno.
+Who is the first president of Indonesia? | The first president of Indonesia was Soekarno.
+Who led Indonesia first as president? | The first president of Indonesia was Soekarno.
+Who was Indonesia's first president? | The first president of Indonesia was Soekarno.
+When did Indonesia gain independence? | Indonesia gained independence on 17 August 1945.
+When did Indonesia become independent? | Indonesia gained independence on 17 August 1945.
+On what date did Indonesia gain independence? | Indonesia gained independence on 17 August 1945.
+In which year did Indonesia gain independence? | Indonesia gained independence on 17 August 1945.
+Who proclaimed Indonesian independence? | Indonesian independence was proclaimed by Soekarno and Mohammad Hatta.
+Who proclaimed independence of Indonesia? | Indonesian independence was proclaimed by Soekarno and Mohammad Hatta.
+Who declared Indonesian independence? | Indonesian independence was proclaimed by Soekarno and Mohammad Hatta.
+Who read the proclamation of independence? | Indonesian independence was proclaimed by Soekarno and Mohammad Hatta.
+What is the national symbol of Indonesia? | The national symbol of Indonesia is Garuda Pancasila.
+What is Indonesia's national symbol? | The national symbol of Indonesia is Garuda Pancasila.
+Which symbol represents Indonesia? | The national symbol of Indonesia is Garuda Pancasila.
+What is the emblem of Indonesia? | The national symbol of Indonesia is Garuda Pancasila.
+How many islands does Indonesia have? | Indonesia has more than 17,000 islands.
+How many islands are there in Indonesia? | Indonesia has more than 17,000 islands.
+How many islands are part of Indonesia? | Indonesia has more than 17,000 islands.
+What is the number of Indonesian islands? | Indonesia has more than 17,000 islands.
+
+# World capitals
+What is the capital of Japan? | The capital of Japan is Tokyo.
+Where is the capital of Japan? | The capital of Japan is Tokyo.
+What is Japan's capital? | The capital of Japan is Tokyo.
+Which city is the capital of Japan? | The capital of Japan is Tokyo.
+What is the capital of France? | The capital of France is Paris.
+Where is the capital of France? | The capital of France is Paris.
+What is France's capital? | The capital of France is Paris.
+Which city is the capital of France? | The capital of France is Paris.
+What is the capital of England? | The capital of England is London.
+Where is the capital of England? | The capital of England is London.
+What is England's capital? | The capital of England is London.
+Which city is the capital of England? | The capital of England is London.
+What is the capital of Italy? | The capital of Italy is Rome.
+Where is the capital of Italy? | The capital of Italy is Rome.
+What is Italy's capital? | The capital of Italy is Rome.
+Which city is the capital of Italy? | The capital of Italy is Rome.
+What is the capital of Spain? | The capital of Spain is Madrid.
+Where is the capital of Spain? | The capital of Spain is Madrid.
+What is Spain's capital? | The capital of Spain is Madrid.
+Which city is the capital of Spain? | The capital of Spain is Madrid.
+
+# Science and discoveries
+Who invented the light bulb? | The light bulb was invented by Thomas Alva Edison.
+Who created the light bulb? | The light bulb was invented by Thomas Alva Edison.
+Who is credited with inventing the light bulb? | The light bulb was invented by Thomas Alva Edison.
+Whose invention is the light bulb? | The light bulb was invented by Thomas Alva Edison.
+Who invented the telephone? | The telephone was invented by Alexander Graham Bell.
+Who created the telephone? | The telephone was invented by Alexander Graham Bell.
+Who is credited with inventing the telephone? | The telephone was invented by Alexander Graham Bell.
+Whose invention is the telephone? | The telephone was invented by Alexander Graham Bell.
+What is the largest planet in the solar system? | The largest planet in the solar system is Jupiter.
+Which planet is the largest in the solar system? | The largest planet in the solar system is Jupiter.
+What is the biggest planet? | The largest planet in the solar system is Jupiter.
+What is our largest planet in the solar system? | The largest planet in the solar system is Jupiter.
+How long does Earth take to orbit the Sun? | Earth takes about 365 days to orbit the Sun.
+How many days does Earth take to orbit the Sun? | Earth takes about 365 days to orbit the Sun.
+How long does the Earth take to circle the Sun? | Earth takes about 365 days to orbit the Sun.
+How many days are in an Earth year? | Earth takes about 365 days to orbit the Sun.
+What is the main source of energy for Earth? | The main source of energy for Earth is the Sun.
+What provides most of Earth's energy? | The main source of energy for Earth is the Sun.
+Where does Earth get its main energy? | The main source of energy for Earth is the Sun.
+What is Earth's primary energy source? | The main source of energy for Earth is the Sun.
+What is the largest ocean on Earth? | The largest ocean on Earth is the Pacific Ocean.
+Which ocean is the largest? | The largest ocean on Earth is the Pacific Ocean.
+What is the biggest ocean in the world? | The largest ocean on Earth is the Pacific Ocean.
+Name the largest ocean on Earth | The largest ocean on Earth is the Pacific Ocean.
+What is the tallest mountain in the world? | The tallest mountain in the world is Mount Everest.
+Which mountain is the tallest? | The tallest mountain in the world is Mount Everest.
+What is the highest mountain on Earth? | The tallest mountain in the world is Mount Everest.
+Name the tallest mountain in the world | The tallest mountain in the world is Mount Everest.
+When did World War II end? | World War II ended in 1945.
+In which year did World War II end? | World War II ended in 1945.
+What year did the second world war end? | World War II ended in 1945.
+When did the second world war finish? | World War II ended in 1945.
+At what temperature does water boil? | Water boils at 100 degrees Celsius at sea level.
+What is the boiling point of water? | Water boils at 100 degrees Celsius at sea level.
+How hot does water need to be to boil? | Water boils at 100 degrees Celsius at sea level.
+When does water boil at sea level? | Water boils at 100 degrees Celsius at sea level.
+How many bones are in the adult human body? | An adult human body has 206 bones.
+How many bones does an adult human have? | An adult human body has 206 bones.
+What is the number of bones in an adult human? | An adult human body has 206 bones.
+Count the bones in an adult human body | An adult human body has 206 bones.
+What is the chemical symbol for gold? | The chemical symbol for gold is Au.
+Which element has the symbol Au? | The chemical symbol for gold is Au.
+What symbol represents gold? | The chemical symbol for gold is Au.
+What is gold's chemical symbol? | The chemical symbol for gold is Au.
+How fast does light travel? | Light travels at about 300,000 kilometers per second.
+What is the speed of light? | Light travels at about 300,000 kilometers per second.
+How quickly does light move? | Light travels at about 300,000 kilometers per second.
+What is the velocity of light? | Light travels at about 300,000 kilometers per second.
+How many chambers does the human heart have? | The human heart has four chambers.
+How many chambers are in the human heart? | The human heart has four chambers.
+What is the number of chambers in a human heart? | The human heart has four chambers.
+Count the chambers of the human heart | The human heart has four chambers.
+What is Earth's only natural satellite? | The Moon is Earth's only natural satellite.
+Which natural satellite orbits Earth? | The Moon is Earth's only natural satellite.
+What is the natural satellite of Earth? | The Moon is Earth's only natural satellite.
+Name Earth's only natural satellite | The Moon is Earth's only natural satellite.
+What is photosynthesis? | Photosynthesis is the process by which plants make food from sunlight.
+How do plants make food from sunlight? | Photosynthesis is the process by which plants make food from sunlight.
+What process lets plants make food using sunlight? | Photosynthesis is the process by which plants make food from sunlight.
+Define photosynthesis | Photosynthesis is the process by which plants make food from sunlight.
+Who was the first man on the Moon? | The first man on the Moon was Neil Armstrong.
+Who first walked on the Moon? | The first man on the Moon was Neil Armstrong.
+Who was the first person to walk on the Moon? | The first man on the Moon was Neil Armstrong.
+Which astronaut first stepped on the Moon? | The first man on the Moon was Neil Armstrong.
+How many continents are there on Earth? | There are seven continents on Earth.
+What is the number of continents on Earth? | There are seven continents on Earth.
+Count the continents of Earth | There are seven continents on Earth.
+How many continents does Earth have? | There are seven continents on Earth.
+What is the longest river in the world? | The longest river in the world is the Nile.
+Which river is the longest in the world? | The longest river in the world is the Nile.
+What is the longest river on Earth? | The longest river in the world is the Nile.
+Name the longest river in the world | The longest river in the world is the Nile.

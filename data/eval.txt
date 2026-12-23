@@ -1,0 +1,80 @@
+# agfem evaluation set
+# Format: question | expected answer
+# Use @fallback when the model is expected to admit it does not know.
+
+# Held-out paraphrases and typos (expected to answer correctly)
+Which city is Indonesia's capital? | The capital of Indonesia is Jakarta.
+capital of indonesia | The capital of Indonesia is Jakarta.
+Where is Indonesia's capital city? | The capital of Indonesia is Jakarta.
+How many provinces does Indonesia consist of? | Indonesia has 38 provinces.
+How many provinces are in Indonesia today? | Indonesia has 38 provinces.
+Who served as the first president of Indonesia? | The first president of Indonesia was Soekarno.
+When did Indonesia gain independance? | Indonesia gained independence on 17 August 1945.
+When did Indonesia declare independence? | Indonesia gained independence on 17 August 1945.
+Who proclaimed the independence of Indonesia? | Indonesian independence was proclaimed by Soekarno and Mohammad Hatta.
+What emblem does Indonesia use? | The national symbol of Indonesia is Garuda Pancasila.
+How many islands are in Indonesia? | Indonesia has more than 17,000 islands.
+Where is the capital city of France? | The capital of France is Paris.
+What capital does England have? | The capital of England is London.
+What is the capital city of Italy? | The capital of Italy is Rome.
+What is the capital city of Spain? | The capital of Spain is Madrid.
+What is the capital city of Japan? | The capital of Japan is Tokyo.
+Who was the inventor of the light bulb? | The light bulb was invented by Thomas Alva Edison.
+Who was the inventor of the telephone? | The telephone was invented by Alexander Graham Bell.
+Which is the largest planet in our solar system? | The largest planet in the solar system is Jupiter.
+How many days does the Earth need to orbit the Sun? | Earth takes about 365 days to orbit the Sun.
+What is the main energy source of the Earth? | The main source of energy for Earth is the Sun.
+Which is the largest ocean on Earth? | The largest ocean on Earth is the Pacific Ocean.
+What is the highest mountain in the world? | The tallest mountain in the world is Mount Everest.
+When did the second World War end? | World War II ended in 1945.
+What is the boiling point of water at sea level? | Water boils at 100 degrees Celsius at sea level.
+How many bones does a human adult have? | An adult human body has 206 bones.
+What chemical symbol represents gold? | The chemical symbol for gold is Au.
+How fast is the speed of light? | Light travels at about 300,000 kilometers per second.
+How many chambers are in a heart? | The human heart has four chambers.
+What is Earth's natural satellite? | The Moon is Earth's only natural satellite.
+What is the process called where plants make food from sunlight? | Photosynthesis is the process by which plants make food from sunlight.
+Who was the first astronaut on the Moon? | The first man on the Moon was Neil Armstrong.
+How many continents exist on Earth? | There are seven continents on Earth.
+Which river is the longest river in the world? | The longest river in the world is the Nile.
+Explain what agfem does | Agfem is a small question-answering model written in Rust.
+Who authored agfem? | Agfem was built as a small Rust project for learning how to create a question-answering model.
+Which language does agfem use? | Agfem is written in the Rust programming language.
+What is agfem's name? | My name is Agfem, a small question-answering model written in Rust.
+Hello there | Hello! How can I help you?
+Thank you very much | You are welcome!
+Goodbye for now | Goodbye! See you later!
+
+# Out-of-domain and misleading questions (expected to fall back)
+What is the capital of Germany? | @fallback
+What is the capital of South Korea? | @fallback
+What is the capital of Brazil? | @fallback
+What is the capital of Indonesia's neighbor? | @fallback
+What is the capital of Canada? | @fallback
+What is the capital of Australia? | @fallback
+What is the capital of Russia? | @fallback
+How many moons does Jupiter have? | @fallback
+How many moons does Mars have? | @fallback
+What is the population of Indonesia? | @fallback
+How many people live in Indonesia? | @fallback
+How many provinces does Japan have? | @fallback
+Who is the president of Indonesia? | @fallback
+How old is the Earth? | @fallback
+What is the sun? | @fallback
+What is the weather today? | @fallback
+Where is Jakarta? | @fallback
+How deep is the Pacific Ocean? | @fallback
+What is the population of Tokyo? | @fallback
+Who wrote Hamlet? | @fallback
+What is the largest country in the world? | @fallback
+How many legs does a spider have? | @fallback
+What is the boiling point of mercury? | @fallback
+Who invented the airplane? | @fallback
+When did the Cold War end? | @fallback
+What is the chemical symbol for silver? | @fallback
+How fast does sound travel? | @fallback
+How many bones does a cat have? | @fallback
+What is the smallest planet? | @fallback
+Which country is the largest? | @fallback
+Tell me a joke | @fallback
+xyzzy plugh | @fallback

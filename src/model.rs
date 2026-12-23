@@ -6,15 +6,20 @@ use crate::tokenizer::tokenize;
 pub const CONFIDENCE_THRESHOLD: f32 = 0.5;
 pub const FALLBACK_ANSWER: &str = "Sorry, I don't know the answer to that question yet.";
 
-const HIDDEN: usize = 128;
-const LR: f32 = 0.01;
+const HIDDEN: usize = 32;
+const LR: f32 = 0.05;
 const BETA1: f32 = 0.9;
 const BETA2: f32 = 0.999;
 const ADAM_EPS: f32 = 1e-8;
 const MIN_SIMILARITY: f32 = 0.25;
+const STRICT_CONFIDENCE_THRESHOLD: f32 = 0.9;
+const STRICT_MIN_SIMILARITY: f32 = 0.85;
+const MIN_COVERAGE: f32 = 0.5;
+const CHAR_WEIGHT: f32 = 0.3;
+const TYPO_DICE: f32 = 0.5;
 const WEIGHT_DECAY: f32 = 1e-4;
-const MAX_EPOCHS: usize = 1000;
-const LOSS_TOLERANCE: f32 = 0.001;
+const MAX_EPOCHS: usize = 100;
+const LOSS_TOLERANCE: f32 = 0.01;
 const SEED: u64 = 42;
 
 struct Rng {
@@ -54,6 +59,90 @@ fn extract_features(text: &str) -> Vec<String> {
     features
 }
 
+fn feature_value(feature: &str, idf: f32) -> f32 {
+    if feature.starts_with("w:") {
+        idf
+    } else {
+        idf * CHAR_WEIGHT
+    }
+}
+
+fn token_trigrams(token: &str) -> Vec<String> {
+    let padded: Vec<char> = format!("<{token}>").chars().collect();
+    let mut grams: Vec<String> = padded.windows(3).map(|w| w.iter().collect()).collect();
+    grams.sort_unstable();
+    grams.dedup();
+    grams
+}
+
+fn dice_similarity(a: &[String], b: &[String]) -> f32 {
+    let mut i = 0;
+    let mut j = 0;
+    let mut shared = 0usize;
+    while i < a.len() && j < b.len() {
+        match a[i].cmp(&b[j]) {
+            std::cmp::Ordering::Less => i += 1,
+            std::cmp::Ordering::Greater => j += 1,
+            std::cmp::Ordering::Equal => {
+                shared += 1;
+                i += 1;
+                j += 1;
+            }
+        }
+    }
+    let total = a.len() + b.len();
+    if total == 0 {
+        return 0.0;
+    }
+    2.0 * shared as f32 / total as f32
+}
+
+fn token_covered(word: &str, reference: &[String], reference_grams: &[Vec<String>]) -> bool {
+    let grams = token_trigrams(word);
+    reference
+        .iter()
+        .zip(reference_grams)
+        .any(|(other, other_grams)| {
+            word == other || dice_similarity(&grams, other_grams) >= TYPO_DICE
+        })
+}
+
+fn word_coverage(words: &[String], reference: &[String]) -> f32 {
+    if words.is_empty() {
+        return 0.0;
+    }
+    let reference_grams: Vec<Vec<String>> = reference.iter().map(|w| token_trigrams(w)).collect();
+    let covered = words
+        .iter()
+        .filter(|word| token_covered(word, reference, &reference_grams))
+        .count();
+    covered as f32 / words.len() as f32
+}
+
+fn novel_word_count(words: &[String], reference: &[String]) -> usize {
+    let reference_grams: Vec<Vec<String>> = reference.iter().map(|w| token_trigrams(w)).collect();
+    words
+        .iter()
+        .filter(|word| !token_covered(word, reference, &reference_grams))
+        .count()
+}
+
+fn best_typo_match<'a>(token: &str, known_words: &[&'a str]) -> Option<&'a str> {
+    let grams = token_trigrams(token);
+    let token_len = token.chars().count();
+    let mut best: Option<(&str, f32)> = None;
+    for &word in known_words {
+        if token_len.abs_diff(word.chars().count()) > 2 {
+            continue;
+        }
+        let score = dice_similarity(&grams, &token_trigrams(word));
+        if score >= TYPO_DICE && best.is_none_or(|(_, current)| score > current) {
+            best = Some((word, score));
+        }
+    }
+    best.map(|(word, _)| word)
+}
+
 #[derive(Debug)]
 pub(crate) struct Sample {
     pub(crate) question: String,
@@ -66,7 +155,9 @@ pub struct Prediction<'a> {
     pub answer: &'a str,
     pub confidence: f32,
     pub similarity: f32,
+    pub coverage: f32,
     pub closest_question: Option<&'a str>,
+    pub unknown_words: Vec<String>,
     pub used_fallback: bool,
 }
 
@@ -167,7 +258,7 @@ impl QaModel {
                         model
                             .vocab_index
                             .get(feature)
-                            .map(|&idx| (idx, model.idf[idx]))
+                            .map(|&idx| (idx, feature_value(feature, model.idf[idx])))
                     })
                     .collect();
                 normalize(active)
@@ -310,17 +401,22 @@ impl QaModel {
                 answer: FALLBACK_ANSWER,
                 confidence: 0.0,
                 similarity: 0.0,
+                coverage: 0.0,
                 closest_question: None,
+                unknown_words: Vec::new(),
                 used_fallback: true,
             };
         }
+        let unknown_words = self.unknown_words(text);
         let active = self.input_features(text);
         if active.is_empty() {
             return Prediction {
                 answer: FALLBACK_ANSWER,
                 confidence: 0.0,
                 similarity: 0.0,
+                coverage: 0.0,
                 closest_question: None,
+                unknown_words,
                 used_fallback: true,
             };
         }
@@ -340,20 +436,31 @@ impl QaModel {
         let confidence = probs[idx];
 
         let mut best_similarity = -1.0f32;
-        let mut closest_question = None;
+        let mut closest: Option<&Sample> = None;
         for sample in &self.samples {
             let similarity = sparse_dot(&active, &sample.features);
             if similarity > best_similarity {
                 best_similarity = similarity;
-                closest_question = Some(sample.question.as_str());
+                closest = Some(sample);
             }
         }
-        let similarity = if closest_question.is_some() {
+        let similarity = if closest.is_some() {
             best_similarity.max(0.0)
         } else {
             0.0
         };
-        let used_fallback = !accepts(confidence, similarity);
+        let query_tokens = tokenize(text);
+        let (coverage, has_novel) = match closest {
+            Some(sample) => {
+                let reference_tokens = tokenize(&sample.question);
+                let query_to_sample = word_coverage(&query_tokens, &reference_tokens);
+                let sample_to_query = word_coverage(&reference_tokens, &query_tokens);
+                let novel = novel_word_count(&query_tokens, &reference_tokens);
+                (query_to_sample.min(sample_to_query), novel > 0)
+            }
+            None => (0.0, !query_tokens.is_empty()),
+        };
+        let used_fallback = !accepts(confidence, similarity, coverage, has_novel);
         Prediction {
             answer: if used_fallback {
                 FALLBACK_ANSWER
@@ -362,7 +469,9 @@ impl QaModel {
             },
             confidence,
             similarity,
-            closest_question,
+            coverage,
+            closest_question: closest.map(|sample| sample.question.as_str()),
+            unknown_words,
             used_fallback,
         }
     }
@@ -407,16 +516,47 @@ impl QaModel {
         self.train_accuracy
     }
 
+    fn known_words(&self) -> Vec<&str> {
+        self.vocab
+            .iter()
+            .filter_map(|feature| feature.strip_prefix("w:"))
+            .collect()
+    }
+
     fn input_features(&self, text: &str) -> Vec<(usize, f32)> {
-        let active: Vec<(usize, f32)> = extract_features(text)
-            .into_iter()
+        let mut features = extract_features(text);
+        let known_words = self.known_words();
+        for token in tokenize(text) {
+            if !self.vocab_index.contains_key(&format!("w:{token}"))
+                && let Some(matched) = best_typo_match(&token, &known_words)
+            {
+                features.push(format!("w:{matched}"));
+            }
+        }
+        features.sort_unstable();
+        features.dedup();
+        let active: Vec<(usize, f32)> = features
+            .iter()
             .filter_map(|feature| {
                 self.vocab_index
-                    .get(&feature)
-                    .map(|&idx| (idx, self.idf[idx]))
+                    .get(feature)
+                    .map(|&idx| (idx, feature_value(feature, self.idf[idx])))
             })
             .collect();
         normalize(active)
+    }
+
+    fn unknown_words(&self, text: &str) -> Vec<String> {
+        let known_words = self.known_words();
+        tokenize(text)
+            .into_iter()
+            .filter(|token| {
+                if self.vocab_index.contains_key(&format!("w:{token}")) {
+                    return false;
+                }
+                best_typo_match(token, &known_words).is_none()
+            })
+            .collect()
     }
 
     fn forward_probs(
@@ -513,8 +653,14 @@ fn adam_update(
     }
 }
 
-fn accepts(confidence: f32, similarity: f32) -> bool {
-    confidence >= CONFIDENCE_THRESHOLD && similarity >= MIN_SIMILARITY
+fn accepts(confidence: f32, similarity: f32, coverage: f32, has_novel: bool) -> bool {
+    if confidence < CONFIDENCE_THRESHOLD || similarity < MIN_SIMILARITY || coverage < MIN_COVERAGE {
+        return false;
+    }
+    if !has_novel {
+        return true;
+    }
+    confidence >= STRICT_CONFIDENCE_THRESHOLD && similarity >= STRICT_MIN_SIMILARITY
 }
 
 fn sparse_dot(a: &[(usize, f32)], b: &[(usize, f32)]) -> f32 {
@@ -550,9 +696,21 @@ mod tests {
 
     #[test]
     fn similarity_guard_forces_fallback() {
-        assert!(!accepts(0.9, 0.1));
-        assert!(!accepts(0.4, 0.9));
-        assert!(accepts(0.9, 0.25));
-        assert!(accepts(0.5, 0.5));
+        assert!(!accepts(0.9, 0.1, 1.0, true));
+        assert!(!accepts(0.4, 0.9, 1.0, true));
+        assert!(accepts(0.9, 0.25, 0.8, false));
+        assert!(accepts(0.5, 0.5, 0.8, false));
+    }
+
+    #[test]
+    fn novel_words_require_strict_thresholds() {
+        assert!(!accepts(0.9, 0.7, 0.8, true));
+        assert!(!accepts(0.7, 0.9, 0.8, true));
+        assert!(accepts(0.95, 0.9, 0.8, true));
+    }
+
+    #[test]
+    fn low_word_coverage_forces_fallback() {
+        assert!(!accepts(0.99, 0.99, 0.4, true));
     }
 }

@@ -26,22 +26,16 @@ fn empty_side_is_an_error() {
 #[test]
 fn embedded_knowledge_parses_and_has_core_entries() {
     let pairs = embedded();
-    assert!(
-        pairs
-            .iter()
-            .all(|p| !p.question.is_empty() && !p.answer.is_empty())
-    );
+    assert!(pairs
+        .iter()
+        .all(|p| !p.question.is_empty() && !p.answer.is_empty()));
     assert!(pairs.iter().any(|p| p.question == "What is agfem?"));
 }
 
 #[test]
 fn embedded_knowledge_covers_spec_content() {
     let pairs = embedded();
-    assert!(
-        pairs.len() >= 25 && pairs.len() <= 40,
-        "number of pairs: {}",
-        pairs.len()
-    );
+    assert!(pairs.len() >= 120, "number of pairs: {}", pairs.len());
     let limits = pairs
         .iter()
         .find(|p| p.question.to_lowercase().contains("limitation"))
@@ -52,6 +46,26 @@ fn embedded_knowledge_covers_spec_content() {
             .starts_with("Agfem is a small question-answering model"),
         "limitations answer: {}",
         limits.answer
+    );
+}
+
+#[test]
+fn embedded_knowledge_is_large_and_consistent() {
+    let pairs = embedded();
+    assert!(pairs.len() >= 120, "number of pairs: {}", pairs.len());
+    let mut answers: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
+    let mut seen: std::collections::HashMap<String, &str> = std::collections::HashMap::new();
+    for p in &pairs {
+        *answers.entry(p.answer.as_str()).or_default() += 1;
+        let key = p.question.trim().to_lowercase();
+        if let Some(prev) = seen.insert(key, p.answer.as_str()) {
+            assert_eq!(prev, p.answer, "conflicting answers for {:?}", p.question);
+        }
+    }
+    assert!(answers.len() >= 20, "answer classes: {}", answers.len());
+    assert!(
+        answers.values().all(|&count| count >= 2),
+        "every answer class needs at least two questions"
     );
 }
 
