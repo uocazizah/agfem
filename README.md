@@ -9,9 +9,13 @@ and no third-party crates.
 
 - **Text in, text out** question answering in English.
 - **Pure Rust**, `std` only (edition 2024, zero dependencies).
-- **Small neural model**: word + character 3-gram TF-IDF features → 128-unit
-  ReLU hidden layer → softmax over answers, trained with Adam and L2
-  regularization.
+- **Small neural model**: word, word-bigram, and character 3-gram TF-IDF features
+  (n-grams downweighted relative to whole words) → 32-unit ReLU hidden layer →
+  softmax over answers, trained with Adam and L2 regularization.
+- **Evaluation mode**: `--eval` reports accuracy, false-answer rate, fallback
+  recall, per-class stats, and over-fallbacks on a built-in eval set
+  (`data/eval.txt`, 73 cases). A deterministic stratified train/validation split
+  (`src/dataset.rs`) supports honest held-out checks.
 - **Embedded knowledge base**: all question/answer pairs live in
   [`data/knowledge.txt`](data/knowledge.txt) and are compiled into the binary.
 - **Deterministic training**: fixed seed and sorted vocabulary, so training is
@@ -19,8 +23,10 @@ and no third-party crates.
 - **External knowledge and weights**: load a QA file at runtime and save/load
   the trained model as a compact binary file.
 - **Graceful fallback**: if no known features are recognized, confidence is
-  below 0.5, or similarity to the closest training question is below 0.25, the
-  model says it does not know instead of guessing blindly.
+  below 0.5, similarity to the closest training question is below 0.25, or
+  word coverage of the closest question is below 0.5, the model says it does
+  not know instead of guessing blindly. Questions with unknown or uncovered
+  words need stricter confidence (0.9) and similarity (0.85).
 - **Simple CLI**: one-shot question, interactive mode, training summary, help.
 
 ## Requirements
@@ -73,6 +79,19 @@ Agfem is a small question-answering model written in Rust.
 confidence: 0.992
 similarity: 0.822
 closest question: What is agfem?
+```
+
+Evaluate against the built-in held-out eval set:
+
+```bash
+$ cargo run --release -- --eval
+Eval cases: 73
+Correct: 57 (78.1%)
+False answers: 2
+Over-fallback: 13
+Wrong answers: 1
+False-answer rate: 2.7%
+Fallback recall: 93.8%
 ```
 
 Show a training summary:
@@ -140,35 +159,45 @@ cargo run --release -- --load-weights model.bin
 
 `--train --save-weights model.bin` prints the training summary and saves in one
 run. `--load-weights` cannot be combined with `--knowledge` or `--train`.
-Weight files use a small binary format (magic `AGFEM`, version 3,
+Weight files use a small binary format (magic `AGFEM`, version 5,
 little-endian `f32` values, including the IDF table and the training samples
 used for similarity checks) with validation on load; corrupted, truncated, or
-older version-1/version-2 files are rejected with a clear error.
+older version-1/2/3/4 files are rejected with a clear error.
 
 ## How It Works
 
 1. **Tokenizer** (`src/tokenizer.rs`): lowercases text, splits on any
-   non-alphanumeric character (Unicode-aware), and drops English stopwords.
+   non-alphanumeric character (Unicode-aware), drops English stopwords, and
+   applies a conservative suffix stemmer (`ies`, `es`, `s`, `ing`, `ed`).
 2. **Knowledge base** (`src/knowledge.rs`): parses and embeds
    `data/knowledge.txt`.
 3. **Model** (`src/model.rs`):
-   - Features: every content word contributes a word feature (`w:<word>`) plus
-     all character 3-grams of `<word>` (e.g. `c:<ha`, `c:han`, `c:et>`). This
-     makes the model tolerant of small typos and word-form variants.
+   - Features: every content word contributes a word feature (`w:<word>`), its
+     character 3-grams (e.g. `c:<ha`, `c:han`, `c:et>`), and adjacent content
+     words contribute a word-bigram feature (`b:<first>_<second>`). This
+     makes the model tolerant of small typos and word-form variants. At
+     prediction time a token that is a near-typo (character-trigram Dice
+     similarity at least 0.5, similar length) of a vocabulary word also adds
+     that word's `w:` feature.
    - Vocabulary = sorted unique features from training questions.
    - Input = sparse TF-IDF vector: `idf = ln((1 + N) / (1 + df)) + 1` with
-     binary term frequency, normalized to unit L2 length.
-   - Network: `V → 128 (ReLU) → K (softmax)`, where `K` is the number of unique
+     binary term frequency, normalized to unit L2 length. Character 3-gram
+     features are scaled by 0.3 so whole-word matches dominate.
+   - Network: `V → 32 (ReLU) → K (softmax)`, where `K` is the number of unique
      answers.
-   - Training: full-batch Adam (learning rate `0.01`, β1 `0.9`, β2 `0.999`,
-     ε `1e-8`) with L2 regularization `1e-4` on weights, up to `1000` epochs,
-     early stop when loss `< 0.001`; Xavier-style initialization with a
+   - Training: full-batch Adam (learning rate `0.05`, β1 `0.9`, β2 `0.999`,
+     ε `1e-8`) with L2 regularization `1e-4` on weights, up to `100` epochs,
+     early stop when loss `< 0.01`; Xavier-style initialization with a
      fixed-seed LCG.
    - Prediction: highest-probability answer is returned only if its
-     probability is at least `0.5` **and** the maximum cosine similarity
-     between the input and the training questions is at least `0.25`;
-     otherwise the fallback answer is returned. `--explain` shows both values
-     and the closest training question.
+     probability is at least `0.5`, the maximum cosine similarity between the
+     input and the training questions is at least `0.25`, and the two-way
+     content-word coverage with the closest training question is at least
+     `0.5`. If the question contains unknown words or words not covered by
+     the closest question, stricter thresholds apply (confidence `0.9`,
+     similarity `0.85`). Otherwise the fallback answer is returned.
+     `--explain` shows confidence, similarity, coverage, the closest training
+     question, and the unknown words.
 4. **CLI** (`src/main.rs`): parses arguments, trains once at startup, and
    answers questions.
 
@@ -177,15 +206,18 @@ older version-1/version-2 files are rejected with a clear error.
 ```
 Cargo.toml            # package agfem, edition 2024, no dependencies
 data/knowledge.txt    # embedded question/answer knowledge base
-src/lib.rs            # library modules: tokenizer, knowledge, model, weights
+data/eval.txt         # embedded held-out evaluation cases
+src/lib.rs            # library modules: tokenizer, knowledge, model, weights, eval
 src/tokenizer.rs      # normalization, tokenization, stopwords
 src/knowledge.rs      # knowledge file parser
 src/model.rs          # tiny MLP training and prediction
 src/weights.rs        # binary weight file save and load
+src/eval.rs           # evaluation set parser and metrics
 src/main.rs           # command-line interface
 tests/tokenizer.rs    # tokenizer tests
 tests/knowledge.rs    # parser and knowledge base tests
 tests/model.rs        # training, prediction, fallback, speed tests
+tests/eval.rs         # evaluation set and quality gate tests
 tests/cli.rs          # end-to-end CLI tests
 docs/superpowers/     # design and implementation notes (original planning docs)
 ```
@@ -197,7 +229,8 @@ cargo test
 ```
 
 The suite covers tokenization, knowledge parsing, model training accuracy and
-speed, fallback behavior, and all CLI modes.
+speed, fallback behavior, the held-out eval quality gate, and all CLI modes.
+You can also run the evaluation directly with `cargo run --release -- --eval`.
 
 ## CI, Artifacts, and Releases
 
@@ -246,16 +279,19 @@ git push origin v0.1.0
 
 - It only knows what is in its knowledge base; it cannot learn new facts at
   runtime and does not call any external AI service.
-- It uses a word + character 3-gram TF-IDF bag-of-features model, so it ignores
-  word order and does not stem or lemmatize words. New paraphrases should be
-  added to `data/knowledge.txt`.
+- It uses a word + word-bigram + character 3-gram TF-IDF bag-of-features model
+  with a simple suffix stemmer; it does not learn deep syntax or semantics. New
+  paraphrases should be added to `data/knowledge.txt`.
 - Out-of-domain questions that share content words or character n-grams with a
-  known question may still receive that question's answer; a cosine-similarity
-  guard (threshold 0.25) sends low-similarity inputs to the fallback, and
-  `--explain` shows confidence, similarity, and the closest training question.
+  known question may still receive that question's answer. The guard uses
+  confidence, cosine similarity, word coverage, and strict thresholds for
+  unknown or uncovered words; two adversarial cases in `data/eval.txt` (an
+  unknown modifier such as "neighbor" and an underspecified "president"
+  question) still pass, while one held-out paraphrase (`How many days...`)
+  falls back. `--explain` shows confidence, similarity, coverage, the closest
+  training question, and unknown words.
 - The model is retrained from scratch on every start. This is fast for the
-  bundled knowledge base (well under a second in release mode, around 0.9 s in
-  a debug build).
+  bundled knowledge base (about a second in release mode).
 
 ## License
 

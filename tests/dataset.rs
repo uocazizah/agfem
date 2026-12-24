@@ -1,5 +1,5 @@
 use agfem::dataset::split_pairs;
-use agfem::knowledge::{embedded, QaPair};
+use agfem::knowledge::{QaPair, embedded};
 
 fn pair(q: &str, a: &str) -> QaPair {
     QaPair {

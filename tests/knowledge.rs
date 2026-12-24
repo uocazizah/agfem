@@ -26,9 +26,11 @@ fn empty_side_is_an_error() {
 #[test]
 fn embedded_knowledge_parses_and_has_core_entries() {
     let pairs = embedded();
-    assert!(pairs
-        .iter()
-        .all(|p| !p.question.is_empty() && !p.answer.is_empty()));
+    assert!(
+        pairs
+            .iter()
+            .all(|p| !p.question.is_empty() && !p.answer.is_empty())
+    );
     assert!(pairs.iter().any(|p| p.question == "What is agfem?"));
 }
 
