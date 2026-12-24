@@ -161,6 +161,13 @@ pub(crate) struct Sample {
     pub(crate) features: Vec<(usize, f32)>,
 }
 
+#[derive(Debug, Clone)]
+pub struct Neighbor<'a> {
+    pub question: &'a str,
+    pub answer: &'a str,
+    pub similarity: f32,
+}
+
 #[derive(Debug)]
 pub struct Prediction<'a> {
     pub answer: &'a str,
@@ -481,6 +488,32 @@ impl QaModel {
         self.explain(text).answer
     }
 
+    pub fn retrieve(&self, text: &str, k: usize) -> Vec<Neighbor<'_>> {
+        let active = self.input_features(text);
+        if active.is_empty() || k == 0 {
+            return Vec::new();
+        }
+        self.neighbors(&active, k)
+            .into_iter()
+            .map(|(sample, similarity)| Neighbor {
+                question: &sample.question,
+                answer: &self.answers[sample.answer_index],
+                similarity: similarity.max(0.0),
+            })
+            .collect()
+    }
+
+    fn neighbors(&self, active: &[(usize, f32)], k: usize) -> Vec<(&Sample, f32)> {
+        let mut scored: Vec<(&Sample, f32)> = self
+            .samples
+            .iter()
+            .map(|sample| (sample, sparse_dot(active, &sample.features)))
+            .collect();
+        scored.sort_by(|a, b| b.1.total_cmp(&a.1));
+        scored.truncate(k);
+        scored
+    }
+
     pub fn explain(&self, text: &str) -> Prediction<'_> {
         if self.answers.is_empty() {
             return Prediction {
@@ -520,24 +553,35 @@ impl QaModel {
             &mut active_hidden,
             &mut probs,
         );
-        let idx = argmax(&probs);
-        let confidence = probs[idx];
+        let mut idx = argmax(&probs);
+        let mut confidence = probs[idx];
         let margin = top_two_margin(&probs);
 
-        let mut best_similarity = -1.0f32;
-        let mut closest: Option<&Sample> = None;
-        for sample in &self.samples {
-            let similarity = sparse_dot(&active, &sample.features);
-            if similarity > best_similarity {
-                best_similarity = similarity;
-                closest = Some(sample);
+        let neighbors = self.neighbors(&active, 3);
+        if !neighbors.is_empty() {
+            let mut class_scores: HashMap<usize, f32> = HashMap::new();
+            for (neighbor, sim) in &neighbors {
+                *class_scores.entry(neighbor.answer_index).or_default() += sim.max(0.0);
+            }
+            if let Some((&retrieved_class, &retrieved_score)) =
+                class_scores.iter().max_by(|a, b| a.1.total_cmp(b.1))
+            {
+                let neural_score = probs[idx];
+                let candidate_score = probs[retrieved_class];
+                if retrieved_class != idx
+                    && candidate_score + 0.25 * retrieved_score
+                        > neural_score + 0.25 * class_scores.get(&idx).copied().unwrap_or(0.0)
+                {
+                    idx = retrieved_class;
+                    confidence = candidate_score;
+                }
             }
         }
-        let similarity = if closest.is_some() {
-            best_similarity.max(0.0)
-        } else {
-            0.0
-        };
+        let closest = neighbors.first().map(|(sample, _)| *sample);
+        let similarity = neighbors
+            .first()
+            .map(|(_, sim)| sim.max(0.0))
+            .unwrap_or(0.0);
         let query_tokens = tokenize(text);
         let (coverage, has_novel) = match closest {
             Some(sample) => {

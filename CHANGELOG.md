@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Deterministic stratified train/validation split (`dataset::split_pairs`).
 - `EvalReport` now tracks per-answer accuracy, false-answer rate, and fallback
   recall; `--eval` prints the new metrics and the worst answer class.
+- Expanded the knowledge base to 258 pairs with additional paraphrase
+  diversity per answer class.
+- Added `QaModel::retrieve` and a retrieval + reranking blend over the top-3
+  nearest training questions.
 - Validation-based early stopping (`QaModel::train_with_validation`) with
   best-weight restore and patience.
 - Top-1 vs top-2 probability margin guard in predictions.

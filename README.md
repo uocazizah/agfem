@@ -90,9 +90,9 @@ Evaluate against the built-in held-out eval set:
 ```bash
 $ cargo run --release -- --eval
 Eval cases: 73
-Correct: 57 (78.1%)
+Correct: 59 (80.8%)
 False answers: 2
-Over-fallback: 13
+Over-fallback: 11
 Wrong answers: 1
 False-answer rate: 2.7%
 Fallback recall: 93.8%
@@ -102,10 +102,10 @@ Show a training summary:
 
 ```bash
 $ cargo run --release -- --train
-Samples: 172
-Vocabulary: 949
+Samples: 258
+Vocabulary: 1110
 Answer classes: 43
-Final loss: 0.0092
+Final loss: 0.0075
 Training accuracy: 100.0%
 ```
 
@@ -193,6 +193,9 @@ older version-1/2/3/4 files are rejected with a clear error.
      ε `1e-8`) with L2 regularization `1e-4` on weights, up to `100` epochs,
      early stop when loss `< 0.01`; Xavier-style initialization with a
      fixed-seed LCG.
+   - Retrieval and reranking: the top-3 nearest training questions by cosine
+     similarity are retrieved (`QaModel::retrieve`) and the class vote from
+     those neighbors is blended into the classifier's probabilities.
    - Prediction: highest-probability answer is returned only if its
      probability is at least `0.5`, the top-1 vs top-2 probability margin is at
      least `0.2`, the maximum cosine similarity between the input and the

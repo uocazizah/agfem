@@ -177,3 +177,15 @@ fn validation_training_with_empty_validation_has_no_loss() {
     assert!(result.validation_loss.is_none());
     assert_eq!(result.model.predict("apple"), "apple fruit");
 }
+
+#[test]
+fn retrieve_returns_nearest_questions() {
+    let model = QaModel::train(&embedded());
+    let neighbors = model.retrieve("What is agfem?", 3);
+    assert_eq!(neighbors.len(), 3);
+    assert_eq!(neighbors[0].question, "What is agfem?");
+    assert!(neighbors[0].answer.contains("Rust"));
+    assert!(neighbors[0].similarity >= neighbors[1].similarity);
+    assert!(neighbors[1].similarity >= neighbors[2].similarity);
+    assert!(model.retrieve("", 3).is_empty());
+}
