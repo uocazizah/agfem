@@ -24,7 +24,7 @@ pub fn split_pairs(
             state = state
                 .wrapping_mul(6364136223846793005)
                 .wrapping_add(1442695040888963407);
-            let random = ((state >> 33) as u32 as f32) / (u32::MAX as f32);
+            let random = ((state >> 33) as u32 as f32) / ((u32::MAX >> 1) as f32);
             let remaining = len - position;
             if random < validation_fraction && remaining > 1 {
                 is_validation[index] = true;

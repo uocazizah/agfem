@@ -43,3 +43,16 @@ fn tiny_inputs_do_not_panic() {
     let (train, val) = split_pairs(&[], 1, 0.2);
     assert!(train.is_empty() && val.is_empty());
 }
+
+#[test]
+fn validation_fraction_is_respected() {
+    let pairs = embedded();
+    for (fraction, low, high) in [(0.2, 0.1, 0.3), (0.5, 0.35, 0.65)] {
+        let (_, val) = split_pairs(&pairs, 7, fraction);
+        let share = val.len() as f32 / pairs.len() as f32;
+        assert!(
+            (low..=high).contains(&share),
+            "fraction {fraction}: validation share {share}"
+        );
+    }
+}

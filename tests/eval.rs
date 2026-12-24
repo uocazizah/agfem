@@ -114,6 +114,21 @@ fn builtin_model_passes_eval_quality_gate() {
         report.correct + report.false_answers + report.over_fallbacks + report.wrong_answers,
         report.total
     );
+    assert!(
+        report.accuracy() >= 0.75,
+        "accuracy too low: {:.3}",
+        report.accuracy()
+    );
+    assert!(
+        report.false_answers <= 2,
+        "false answers: {}",
+        report.false_answers
+    );
+    assert!(
+        report.fallback_recall() >= 0.9,
+        "fallback recall too low: {:.3}",
+        report.fallback_recall()
+    );
 }
 
 #[test]
@@ -160,8 +175,13 @@ fn held_out_validation_quality_gate() {
         report.failures
     );
     assert!(
-        report.accuracy() >= 0.37,
+        report.accuracy() >= 0.45,
         "held-out accuracy: {:.3}",
         report.accuracy()
+    );
+    assert!(
+        report.wrong_answers <= 1,
+        "held-out wrong answers: {}",
+        report.wrong_answers
     );
 }
