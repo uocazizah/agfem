@@ -158,3 +158,22 @@ fn word_bigrams_distinguish_word_order() {
     assert_eq!(model.predict("man bites dog"), "A dog is bitten.");
     assert_eq!(model.predict("dog bites man"), "A man is bitten.");
 }
+
+#[test]
+fn validation_training_reports_loss_and_epochs() {
+    let (train, val) = agfem::dataset::split_pairs(&embedded(), 42, 0.25);
+    let result = QaModel::train_with_validation(&train, &val);
+    let loss = result.validation_loss.expect("validation loss");
+    assert!(loss.is_finite(), "validation loss: {loss}");
+    assert!(result.epochs >= 1 && result.epochs <= 100);
+    assert!(result.model.train_accuracy() >= 0.9);
+    let pred = result.model.explain("What is agfem?");
+    assert!(pred.margin >= 0.0);
+}
+
+#[test]
+fn validation_training_with_empty_validation_has_no_loss() {
+    let result = QaModel::train_with_validation(&toy_pairs(), &[]);
+    assert!(result.validation_loss.is_none());
+    assert_eq!(result.model.predict("apple"), "apple fruit");
+}

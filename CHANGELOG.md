@@ -15,12 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Deterministic stratified train/validation split (`dataset::split_pairs`).
 - `EvalReport` now tracks per-answer accuracy, false-answer rate, and fallback
   recall; `--eval` prints the new metrics and the worst answer class.
+- Validation-based early stopping (`QaModel::train_with_validation`) with
+  best-weight restore and patience.
+- Top-1 vs top-2 probability margin guard in predictions.
 - Word-bigram features (`b:<first>_<second>`) and a conservative English
   stemmer in the tokenizer.
-
-- `--eval` mode with a built-in held-out evaluation set (`data/eval.txt`,
-  36 cases) reporting accuracy, false answers, over-fallbacks, and wrong
-  answers.
 - Out-of-domain guard: unknown-word detection with typo tolerance, two-way
   word-coverage check against the closest training question, and stricter
   confidence/similarity thresholds when a question contains unknown or
@@ -31,7 +30,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Retuned the MLP to 32 hidden units, learning rate 0.05, 100 max epochs, and
   0.01 loss tolerance to keep startup training fast on the larger corpus.
-
 - Character 3-gram features are scaled down (0.3) relative to whole-word
   features, and near-typo query tokens also activate their matched vocabulary
   word feature.
@@ -61,9 +59,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - MIT OR Apache-2.0 dual license and English README.
 
 ### Changed
-
-- Retuned the MLP to 32 hidden units, learning rate 0.05, 100 max epochs, and
-  0.01 loss tolerance to keep startup training fast on the larger corpus.
 
 - Switched the model language to English and expanded the built-in knowledge
   base to 36 question/answer pairs.

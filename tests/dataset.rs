@@ -56,3 +56,18 @@ fn validation_fraction_is_respected() {
         );
     }
 }
+
+#[test]
+fn tiny_validation_fraction_keeps_every_class_in_training() {
+    let pairs = embedded();
+    let (train, val) = split_pairs(&pairs, 1, 0.01);
+    let train_answers: std::collections::HashSet<_> = train.iter().map(|p| &p.answer).collect();
+    for p in &pairs {
+        assert!(
+            train_answers.contains(&p.answer),
+            "class lost from train: {}",
+            p.answer
+        );
+    }
+    assert!(val.len() < pairs.len() / 10);
+}

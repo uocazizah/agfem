@@ -21,7 +21,11 @@ const TYPO_DICE: f32 = 0.5;
 const WEIGHT_DECAY: f32 = 1e-4;
 const MAX_EPOCHS: usize = 100;
 const LOSS_TOLERANCE: f32 = 0.01;
+const EARLY_STOP_PATIENCE: usize = 15;
+const MIN_MARGIN: f32 = 0.2;
 const SEED: u64 = 42;
+
+type Weights = (Vec<f32>, Vec<f32>, Vec<f32>, Vec<f32>);
 
 struct Rng {
     state: u64,
@@ -161,6 +165,7 @@ pub(crate) struct Sample {
 pub struct Prediction<'a> {
     pub answer: &'a str,
     pub confidence: f32,
+    pub margin: f32,
     pub similarity: f32,
     pub coverage: f32,
     pub closest_question: Option<&'a str>,
@@ -183,8 +188,22 @@ pub struct QaModel {
     pub(crate) train_accuracy: f32,
 }
 
+pub struct ValidationTraining {
+    pub model: QaModel,
+    pub validation_loss: Option<f32>,
+    pub epochs: usize,
+}
+
 impl QaModel {
     pub fn train(pairs: &[QaPair]) -> QaModel {
+        Self::train_impl(pairs, &[]).model
+    }
+
+    pub fn train_with_validation(pairs: &[QaPair], validation: &[QaPair]) -> ValidationTraining {
+        Self::train_impl(pairs, validation)
+    }
+
+    fn train_impl(pairs: &[QaPair], validation: &[QaPair]) -> ValidationTraining {
         let sample_features: Vec<Vec<String>> = pairs
             .iter()
             .map(|pair| extract_features(&pair.question))
@@ -253,7 +272,11 @@ impl QaModel {
         model.w2 = (0..k * h).map(|_| rng.uniform(r2)).collect();
 
         if pairs.is_empty() || v == 0 || k == 0 {
-            return model;
+            return ValidationTraining {
+                model,
+                validation_loss: None,
+                epochs: 0,
+            };
         }
 
         let inputs: Vec<Vec<(usize, f32)>> = sample_features
@@ -282,6 +305,15 @@ impl QaModel {
             })
             .collect();
 
+        let validation_inputs: Vec<(Vec<(usize, f32)>, usize)> = validation
+            .iter()
+            .filter_map(|pair| {
+                let target = *answer_index.get(&pair.answer)?;
+                let active = model.input_features(&pair.question);
+                (!active.is_empty()).then_some((active, target))
+            })
+            .collect();
+
         let mut m_w1 = vec![0.0; model.w1.len()];
         let mut m_b1 = vec![0.0; model.b1.len()];
         let mut m_w2 = vec![0.0; model.w2.len()];
@@ -304,8 +336,13 @@ impl QaModel {
 
         let mut beta1_pow = 1.0f32;
         let mut beta2_pow = 1.0f32;
+        let mut epochs = 0usize;
+        let mut best_val_loss = f32::INFINITY;
+        let mut best_weights: Option<Weights> = None;
+        let mut epochs_without_improvement = 0usize;
 
         for _ in 0..MAX_EPOCHS {
+            epochs += 1;
             gw1.fill(0.0);
             gb1.fill(0.0);
             gw2.fill(0.0);
@@ -381,9 +418,47 @@ impl QaModel {
             );
 
             model.train_loss = total_loss / n;
+
+            if !validation_inputs.is_empty() {
+                let mut val_loss = 0.0f32;
+                for (active, target) in &validation_inputs {
+                    model.forward_probs(
+                        active,
+                        &mut z1,
+                        &mut hidden,
+                        &mut active_hidden,
+                        &mut probs,
+                    );
+                    val_loss += -(probs[*target].max(1e-9)).ln();
+                }
+                val_loss /= validation_inputs.len() as f32;
+                if val_loss < best_val_loss {
+                    best_val_loss = val_loss;
+                    best_weights = Some((
+                        model.w1.clone(),
+                        model.b1.clone(),
+                        model.w2.clone(),
+                        model.b2.clone(),
+                    ));
+                    epochs_without_improvement = 0;
+                } else {
+                    epochs_without_improvement += 1;
+                    if epochs_without_improvement >= EARLY_STOP_PATIENCE {
+                        break;
+                    }
+                }
+            }
+
             if model.train_loss < LOSS_TOLERANCE {
                 break;
             }
+        }
+
+        if let Some((w1, b1, w2, b2)) = best_weights {
+            model.w1 = w1;
+            model.b1 = b1;
+            model.w2 = w2;
+            model.b2 = b2;
         }
 
         let mut correct = 0;
@@ -395,7 +470,11 @@ impl QaModel {
         }
         model.train_accuracy = correct as f32 / n;
 
-        model
+        ValidationTraining {
+            model,
+            validation_loss: (!validation_inputs.is_empty()).then_some(best_val_loss),
+            epochs,
+        }
     }
 
     pub fn predict(&self, text: &str) -> &str {
@@ -407,6 +486,7 @@ impl QaModel {
             return Prediction {
                 answer: FALLBACK_ANSWER,
                 confidence: 0.0,
+                margin: 0.0,
                 similarity: 0.0,
                 coverage: 0.0,
                 closest_question: None,
@@ -420,6 +500,7 @@ impl QaModel {
             return Prediction {
                 answer: FALLBACK_ANSWER,
                 confidence: 0.0,
+                margin: 0.0,
                 similarity: 0.0,
                 coverage: 0.0,
                 closest_question: None,
@@ -441,6 +522,7 @@ impl QaModel {
         );
         let idx = argmax(&probs);
         let confidence = probs[idx];
+        let margin = top_two_margin(&probs);
 
         let mut best_similarity = -1.0f32;
         let mut closest: Option<&Sample> = None;
@@ -467,7 +549,8 @@ impl QaModel {
             }
             None => (0.0, !query_tokens.is_empty()),
         };
-        let used_fallback = !accepts(confidence, similarity, coverage, has_novel);
+        let used_fallback =
+            !accepts(confidence, similarity, coverage, has_novel) || margin < MIN_MARGIN;
         Prediction {
             answer: if used_fallback {
                 FALLBACK_ANSWER
@@ -475,6 +558,7 @@ impl QaModel {
                 &self.answers[idx]
             },
             confidence,
+            margin,
             similarity,
             coverage,
             closest_question: closest.map(|sample| sample.question.as_str()),
@@ -686,6 +770,24 @@ fn sparse_dot(a: &[(usize, f32)], b: &[(usize, f32)]) -> f32 {
         }
     }
     dot
+}
+
+fn top_two_margin(values: &[f32]) -> f32 {
+    let mut best = f32::NEG_INFINITY;
+    let mut second = f32::NEG_INFINITY;
+    for &value in values {
+        if value > best {
+            second = best;
+            best = value;
+        } else if value > second {
+            second = value;
+        }
+    }
+    if values.len() < 2 {
+        best.max(0.0)
+    } else {
+        (best - second).max(0.0)
+    }
 }
 
 fn argmax(values: &[f32]) -> usize {

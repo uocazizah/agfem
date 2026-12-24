@@ -64,21 +64,25 @@ The capital of Japan is Tokyo.
 > exit
 ```
 
-Explain an answer (confidence, cosine similarity to the closest training
-question, and that question):
+Explain an answer (confidence, cosine similarity, word coverage, closest training
+question, and unknown words):
 
 ```bash
 $ cargo run --release -- --explain "What is agfem?"
 Agfem is a small question-answering model written in Rust.
-confidence: 0.998
+confidence: 0.995
 similarity: 1.000
+coverage: 1.000
 closest question: What is agfem?
+unknown words: (none)
 
 $ cargo run --release -- --explain "What is agfemm?"
 Agfem is a small question-answering model written in Rust.
-confidence: 0.992
-similarity: 0.822
+confidence: 0.989
+similarity: 0.865
+coverage: 1.000
 closest question: What is agfem?
+unknown words: (none)
 ```
 
 Evaluate against the built-in held-out eval set:
@@ -98,10 +102,10 @@ Show a training summary:
 
 ```bash
 $ cargo run --release -- --train
-Samples: 36
-Vocabulary: 310
-Answer classes: 27
-Final loss: 0.0010
+Samples: 172
+Vocabulary: 949
+Answer classes: 43
+Final loss: 0.0092
 Training accuracy: 100.0%
 ```
 
@@ -190,10 +194,10 @@ older version-1/2/3/4 files are rejected with a clear error.
      early stop when loss `< 0.01`; Xavier-style initialization with a
      fixed-seed LCG.
    - Prediction: highest-probability answer is returned only if its
-     probability is at least `0.5`, the maximum cosine similarity between the
-     input and the training questions is at least `0.25`, and the two-way
-     content-word coverage with the closest training question is at least
-     `0.5`. If the question contains unknown words or words not covered by
+     probability is at least `0.5`, the top-1 vs top-2 probability margin is at
+     least `0.2`, the maximum cosine similarity between the input and the
+     training questions is at least `0.25`, and the two-way content-word
+     coverage with the closest training question is at least `0.5`. If the question contains unknown words or words not covered by
      the closest question, stricter thresholds apply (confidence `0.9`,
      similarity `0.85`). Otherwise the fallback answer is returned.
      `--explain` shows confidence, similarity, coverage, the closest training
