@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-25
+
 ### Added
 
 - Expanded the embedded knowledge base to 172 pairs across 43 answer classes and
@@ -16,9 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `EvalReport` now tracks per-answer accuracy, false-answer rate, and fallback
   recall; `--eval` prints the new metrics and the worst answer class.
 - Expanded the knowledge base to 258 pairs with additional paraphrase
-  diversity per answer class.
+  diversity per answer class, plus new computing, geography, health,
+  and calendar sections.
 - Added `QaModel::retrieve` and a retrieval + reranking blend over the top-3
   nearest training questions.
+- `--explain` now reports `active parameters: <used> / <total>` for the
+  prediction.
+- `examples/check_kb.rs` audits the knowledge base for conflicting or
+  single-question answer classes.
 - Validation-based early stopping (`QaModel::train_with_validation`) with
   best-weight restore and patience.
 - Top-1 vs top-2 probability margin guard in predictions.

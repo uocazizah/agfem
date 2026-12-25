@@ -334,7 +334,8 @@ fn explain_flag_prints_answer_details() {
     assert!(lines[4].starts_with("closest question: "));
     assert!(lines[4].contains("What is agfem?"));
     assert_eq!(lines[5], "unknown words: (none)");
-    assert_eq!(lines.len(), 6);
+    assert!(lines[6].starts_with("active parameters: "));
+    assert_eq!(lines.len(), 7);
 
     let out = bin().args(["--explain", "qqq vvv"]).output().unwrap();
     let stdout = String::from_utf8_lossy(&out.stdout);
@@ -372,7 +373,7 @@ fn interactive_explain_prints_details() {
     assert!(out.status.success());
     let stdout = String::from_utf8_lossy(&out.stdout);
     let lines: Vec<&str> = stdout.lines().collect();
-    assert_eq!(lines.len(), 6, "stdout:\n{stdout}");
+    assert_eq!(lines.len(), 7, "stdout:\n{stdout}");
     assert_eq!(
         lines[0],
         "Agfem is a small question-answering model written in Rust."
@@ -382,6 +383,7 @@ fn interactive_explain_prints_details() {
     assert!(lines[3].starts_with("coverage: "));
     assert!(lines[4].starts_with("closest question: "));
     assert!(lines[5].starts_with("unknown words: "));
+    assert!(lines[6].starts_with("active parameters: "));
 }
 
 #[test]

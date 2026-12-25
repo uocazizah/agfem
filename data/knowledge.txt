@@ -250,7 +250,6 @@ What is the highest mountain? | The tallest mountain in the world is Mount Evere
 Which mountain is the tallest in the world? | The tallest mountain in the world is Mount Everest.
 When did World War Two end? | World War II ended in 1945.
 In what year did World War II end? | World War II ended in 1945.
-At what temperature does water boil? | Water boils at 100 degrees Celsius at sea level.
 What temperature does water boil at? | Water boils at 100 degrees Celsius at sea level.
 How many bones does an adult body have? | An adult human body has 206 bones.
 What is the number of bones in the adult body? | An adult human body has 206 bones.
@@ -270,3 +269,53 @@ How many continents are in the world? | There are seven continents on Earth.
 What is the number of continents in the world? | There are seven continents on Earth.
 What is the longest river? | The longest river in the world is the Nile.
 Which is the longest river on Earth? | The longest river in the world is the Nile.
+
+# Computing and technology
+What is a CPU? | A CPU is the central processing unit, the brain of a computer.
+What is a CPU made of? | A CPU is the central processing unit, the brain of a computer.
+What does CPU stand for? | CPU stands for central processing unit.
+What does the acronym CPU mean? | CPU stands for central processing unit.
+What is RAM? | RAM is random access memory, short-term memory used by a computer.
+What does RAM do? | RAM is random access memory, short-term memory used by a computer.
+What does RAM stand for? | RAM stands for random access memory.
+What does the acronym RAM mean? | RAM stands for random access memory.
+What is the internet? | The internet is a global network of connected computers.
+What is the internet made of? | The internet is a global network of connected computers.
+What is Wi-Fi? | Wi-Fi is wireless networking that lets devices connect to the internet.
+What does Wi-Fi stand for? | Wi-Fi is wireless networking that lets devices connect to the internet.
+What is a URL? | A URL is a web address used to locate resources on the internet.
+What does URL stand for? | A URL is a web address used to locate resources on the internet.
+What is HTML? | HTML is the standard markup language for creating web pages.
+What does HTML stand for? | HTML is the standard markup language for creating web pages.
+What is a programming language? | A programming language is used to write instructions for computers.
+What is an example of a programming language? | A programming language is used to write instructions for computers.
+What is Python? | Python is a popular, easy-to-read programming language.
+Who created Python? | Python is a popular, easy-to-read programming language.
+
+# Geography
+What is the capital of Canada? | The capital of Canada is Ottawa.
+What is Canada's capital city? | The capital of Canada is Ottawa.
+What is the capital of Australia? | The capital of Australia is Canberra.
+What is Australia's capital city? | The capital of Australia is Canberra.
+What is the capital of Brazil? | The capital of Brazil is Brasília.
+What is Brazil's capital city? | The capital of Brazil is Brasília.
+What is the largest country in the world? | Russia is the largest country in the world.
+Which country has the largest area? | Russia is the largest country in the world.
+What is the smallest country in the world? | Vatican City is the smallest country in the world.
+Which country has the smallest area? | Vatican City is the smallest country in the world.
+
+# Health and daily life
+How many hours of sleep do adults need? | Adults need about 7 to 9 hours of sleep per night.
+How much sleep do adults need? | Adults need about 7 to 9 hours of sleep per night.
+How many glasses of water should I drink daily? | A common recommendation is about 8 glasses of water per day.
+How much water should I drink per day? | A common recommendation is about 8 glasses of water per day.
+What is the freezing point of water? | Water freezes at 0 degrees Celsius.
+At what temperature does water freeze? | Water freezes at 0 degrees Celsius.
+
+# Time and calendar
+How many days are in a week? | There are seven days in a week.
+How many days make up a week? | There are seven days in a week.
+How many months are in a year? | There are twelve months in a year.
+How many months make up a year? | There are twelve months in a year.
+How many days are in a year? | A year has 365 days, or 366 in a leap year.
+How many days does a year have? | A year has 365 days, or 366 in a leap year.

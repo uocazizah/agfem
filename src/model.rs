@@ -178,6 +178,7 @@ pub struct Prediction<'a> {
     pub closest_question: Option<&'a str>,
     pub unknown_words: Vec<String>,
     pub used_fallback: bool,
+    pub active_parameters: usize,
 }
 
 #[derive(Debug)]
@@ -525,6 +526,7 @@ impl QaModel {
                 closest_question: None,
                 unknown_words: Vec::new(),
                 used_fallback: true,
+                active_parameters: 0,
             };
         }
         let unknown_words = self.unknown_words(text);
@@ -539,6 +541,7 @@ impl QaModel {
                 closest_question: None,
                 unknown_words,
                 used_fallback: true,
+                active_parameters: 0,
             };
         }
         let h = self.b1.len();
@@ -595,6 +598,8 @@ impl QaModel {
         };
         let used_fallback =
             !accepts(confidence, similarity, coverage, has_novel) || margin < MIN_MARGIN;
+        let active_param_count =
+            active.len() * h + h + active_hidden.len() * self.b2.len() + self.b2.len();
         Prediction {
             answer: if used_fallback {
                 FALLBACK_ANSWER
@@ -608,6 +613,7 @@ impl QaModel {
             closest_question: closest.map(|sample| sample.question.as_str()),
             unknown_words,
             used_fallback,
+            active_parameters: active_param_count,
         }
     }
 
@@ -637,6 +643,10 @@ impl QaModel {
 
     pub fn vocab_size(&self) -> usize {
         self.vocab.len()
+    }
+
+    pub fn hidden_size(&self) -> usize {
+        self.b1.len()
     }
 
     pub fn answer_count(&self) -> usize {

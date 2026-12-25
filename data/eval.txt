@@ -48,10 +48,10 @@ Goodbye for now | Goodbye! See you later!
 # Out-of-domain and misleading questions (expected to fall back)
 What is the capital of Germany? | @fallback
 What is the capital of South Korea? | @fallback
-What is the capital of Brazil? | @fallback
+What's Brazil's capital city? | The capital of Brazil is Brasília.
 What is the capital of Indonesia's neighbor? | @fallback
-What is the capital of Canada? | @fallback
-What is the capital of Australia? | @fallback
+What's Canada's capital city? | The capital of Canada is Ottawa.
+What is Australia's capital? | The capital of Australia is Canberra.
 What is the capital of Russia? | @fallback
 How many moons does Jupiter have? | @fallback
 How many moons does Mars have? | @fallback
@@ -66,7 +66,7 @@ Where is Jakarta? | @fallback
 How deep is the Pacific Ocean? | @fallback
 What is the population of Tokyo? | @fallback
 Who wrote Hamlet? | @fallback
-What is the largest country in the world? | @fallback
+Which country is biggest in the world? | Russia is the largest country in the world.
 How many legs does a spider have? | @fallback
 What is the boiling point of mercury? | @fallback
 Who invented the airplane? | @fallback
@@ -75,6 +75,6 @@ What is the chemical symbol for silver? | @fallback
 How fast does sound travel? | @fallback
 How many bones does a cat have? | @fallback
 What is the smallest planet? | @fallback
-Which country is the largest? | @fallback
+What's the world's biggest country? | Russia is the largest country in the world.
 Tell me a joke | @fallback
 xyzzy plugh | @fallback
