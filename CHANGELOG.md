@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-25
+
+### Fixed
+
+- `QaModel::predict_proba` now applies the same retrieval reranking blend as
+  `predict`/`explain` instead of returning the raw MLP argmax.
+- `--explain` labels the parameter line as `active/total parameters:` so the
+  value is unambiguous.
+- Removed a duplicate knowledge-base test and refreshed README examples and
+  metrics for the expanded corpus.
+
 ## [0.2.0] - 2026-12-25
 
 ### Added

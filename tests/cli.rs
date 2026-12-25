@@ -334,7 +334,7 @@ fn explain_flag_prints_answer_details() {
     assert!(lines[4].starts_with("closest question: "));
     assert!(lines[4].contains("What is agfem?"));
     assert_eq!(lines[5], "unknown words: (none)");
-    assert!(lines[6].starts_with("active parameters: "));
+    assert!(lines[6].starts_with("active/total parameters: "));
     assert_eq!(lines.len(), 7);
 
     let out = bin().args(["--explain", "qqq vvv"]).output().unwrap();
@@ -383,7 +383,7 @@ fn interactive_explain_prints_details() {
     assert!(lines[3].starts_with("coverage: "));
     assert!(lines[4].starts_with("closest question: "));
     assert!(lines[5].starts_with("unknown words: "));
-    assert!(lines[6].starts_with("active parameters: "));
+    assert!(lines[6].starts_with("active/total parameters: "));
 }
 
 #[test]

@@ -5,17 +5,21 @@ fn main() {
     let mut seen: HashMap<String, &str> = HashMap::new();
     for line in content.lines() {
         let line = line.trim();
-        if line.is_empty() || line.starts_with('#') { continue; }
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
         let parts: Vec<&str> = line.splitn(2, '|').collect();
-        if parts.len() != 2 { continue; }
+        if parts.len() != 2 {
+            continue;
+        }
         let q = parts[0].trim();
         let a = parts[1].trim();
         *answers.entry(a).or_default() += 1;
         let key = q.to_lowercase();
-        if let Some(prev) = seen.insert(key, a) {
-            if prev != a {
-                println!("CONFLICT: {:?} -> {:?} vs {:?}", q, prev, a);
-            }
+        if let Some(prev) = seen.insert(key, a)
+            && prev != a
+        {
+            println!("CONFLICT: {:?} -> {:?} vs {:?}", q, prev, a);
         }
     }
     for (a, count) in &answers {
@@ -24,5 +28,8 @@ fn main() {
         }
     }
     println!("Total answer classes: {}", answers.len());
-    println!("Classes with <2 questions: {}", answers.values().filter(|&&c| c < 2).count());
+    println!(
+        "Classes with <2 questions: {}",
+        answers.values().filter(|&&c| c < 2).count()
+    );
 }

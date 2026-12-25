@@ -35,7 +35,7 @@ fn embedded_knowledge_parses_and_has_core_entries() {
 }
 
 #[test]
-fn embedded_knowledge_covers_spec_content() {
+fn embedded_knowledge_is_large_and_consistent() {
     let pairs = embedded();
     assert!(pairs.len() >= 120, "number of pairs: {}", pairs.len());
     let limits = pairs
@@ -49,12 +49,6 @@ fn embedded_knowledge_covers_spec_content() {
         "limitations answer: {}",
         limits.answer
     );
-}
-
-#[test]
-fn embedded_knowledge_is_large_and_consistent() {
-    let pairs = embedded();
-    assert!(pairs.len() >= 120, "number of pairs: {}", pairs.len());
     let mut answers: std::collections::HashMap<&str, usize> = std::collections::HashMap::new();
     let mut seen: std::collections::HashMap<String, &str> = std::collections::HashMap::new();
     for p in &pairs {

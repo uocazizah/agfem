@@ -269,8 +269,11 @@ fn print_explained(model: &QaModel, input: &str) {
         println!("unknown words: {}", prediction.unknown_words.join(", "));
     }
     println!(
-        "active parameters: {} / {}",
+        "active/total parameters: {} / {}",
         prediction.active_parameters,
-        model.vocab_size() * model.hidden_size() + model.hidden_size() + model.hidden_size() * model.answer_count() + model.answer_count()
+        model.vocab_size() * model.hidden_size()
+            + model.hidden_size()
+            + model.hidden_size() * model.answer_count()
+            + model.answer_count()
     );
 }

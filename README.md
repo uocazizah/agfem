@@ -65,24 +65,26 @@ The capital of Japan is Tokyo.
 ```
 
 Explain an answer (confidence, cosine similarity, word coverage, closest training
-question, and unknown words):
+question, unknown words, and active/total parameters):
 
 ```bash
 $ cargo run --release -- --explain "What is agfem?"
 Agfem is a small question-answering model written in Rust.
-confidence: 0.995
+confidence: 0.994
 similarity: 1.000
 coverage: 1.000
 closest question: What is agfem?
 unknown words: (none)
+active/total parameters: 2080 / 42656
 
 $ cargo run --release -- --explain "What is agfemm?"
 Agfem is a small question-answering model written in Rust.
-confidence: 0.989
-similarity: 0.865
+confidence: 0.991
+similarity: 0.884
 coverage: 1.000
 closest question: What is agfem?
 unknown words: (none)
+active/total parameters: 2144 / 42656
 ```
 
 Evaluate against the built-in held-out eval set:
@@ -90,22 +92,22 @@ Evaluate against the built-in held-out eval set:
 ```bash
 $ cargo run --release -- --eval
 Eval cases: 73
-Correct: 59 (80.8%)
+Correct: 57 (78.1%)
 False answers: 2
-Over-fallback: 11
+Over-fallback: 13
 Wrong answers: 1
 False-answer rate: 2.7%
-Fallback recall: 93.8%
+Fallback recall: 92.6%
 ```
 
 Show a training summary:
 
 ```bash
 $ cargo run --release -- --train
-Samples: 258
-Vocabulary: 1110
-Answer classes: 43
-Final loss: 0.0075
+Samples: 299
+Vocabulary: 1266
+Answer classes: 64
+Final loss: 0.0087
 Training accuracy: 100.0%
 ```
 
